@@ -524,3 +524,12 @@ header .logo{color:#265a43;font-size:14px;font-weight:900;letter-spacing:.075em;
 .restored .world-life,.world-reward .world-life,.world-detail-art[style*="--growth:1"] .world-life{opacity:1;mask-image:none;-webkit-mask-image:none}
 .restored .world-land,.world-reward .world-land,.world-detail-art[style*="--growth:1"] .world-land{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.world-life{transition:none}}
+/* Final live visual QA: preserve all ten labels and keep unrestored art legible. */
+.world-node.locked .world-art{opacity:.94}
+.world-node.locked .world-fog{opacity:.30}
+.world-fog{opacity:calc(.20 - var(--growth,0)*.20)}
+.world-node.just-unlocked .world-fog{animation:world-unlock-clear 1.25s ease-out both}
+@keyframes world-unlock-clear{from{opacity:.85;transform:scale(1.13)}to{opacity:.2;transform:none}}
+.world-life{mask-image:linear-gradient(to right,#000 0%,#000 calc(var(--growth,0)*100% - 8%),transparent calc(var(--growth,0)*100% + 8%));-webkit-mask-image:linear-gradient(to right,#000 0%,#000 calc(var(--growth,0)*100% - 8%),transparent calc(var(--growth,0)*100% + 8%));opacity:min(1,calc(var(--growth,0)*6))}
+.restored .world-life,.world-reward .world-life,.world-detail-art[style*="--growth:1"] .world-life{opacity:1;mask-image:none;-webkit-mask-image:none}
+@media(prefers-reduced-motion:reduce){.world-node.just-unlocked .world-fog{animation:none}}

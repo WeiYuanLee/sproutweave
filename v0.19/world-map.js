@@ -9,7 +9,7 @@ es:["Restaura el mundo","Arrastra · Pellizca para ampliar · Elige una isla","S
 fr:["Restaurez le monde","Glissez · Pincez pour zoomer · Choisissez une île","Non restaurée","En restauration","Restaurée","Parfaite","Verrouillée","Retour à la carte","Région actuelle","Restauration","Île restaurée !","Une nouvelle route s'ouvre","Dézoomer","Zoomer","Réinitialiser","Niveaux","Îles restaurées","Une autre île vous attend"]
 };
 const worldText=()=>WORLD_TEXT[save.lang]||WORLD_TEXT.en;
-const WORLD_DESKTOP=[[12,28],[32,16],[49,32],[67,16],[87,29],[88,68],[68,78],[48,60],[29,78],[12,64]];
+const WORLD_DESKTOP=[[12,24],[30,19],[49,25],[67,18],[87,27],[88,68],[68,76],[48,69],[29,75],[12,65]];
 const WORLD_MOBILE=[[25,9],[74,16],[27,27],[75,34],[25,45],[75,52],[27,63],[75,70],[25,81],[73,88]];
 const WORLD_PALETTE=["#a8c780","#4b9b5c","#63b9ad","#c0ae72","#8495a4","#70a976","#588d9e","#5c9956","#d6bd85","#77b88b"];
 let worldMapView={scale:1,x:0,y:0},worldMapObserver=null,worldMapCleanup=null,worldUnlockPulse=-1;
@@ -39,7 +39,7 @@ function worldOpenMap(){
   b.setAttribute("aria-label",extraText()[5+i]+" · "+worldRegionStatus(r)+" · "+r.done+"/6 · "+r.stars+"/18");
   const art=document.createElement("span");art.className="world-art";art.style.setProperty("--pos-x",String((i%5)*25)+"%");art.style.setProperty("--pos-y",String(Math.floor(i/5)*100)+"%");
   art.innerHTML='<span class="world-land"></span><span class="world-life"></span><span class="world-fog"></span>';
-  const label=document.createElement("span");label.className="world-label";label.innerHTML='<b>'+extraText()[5+i]+'</b><small>'+ (r.perfect?'★ ':r.complete?'✓ ':'')+r.done+'/6'+(!r.unlocked?' · '+w[6]:'')+'</small>';
+  const label=document.createElement("span");label.className="world-label";label.innerHTML='<b>'+extraText()[5+i]+'</b><small>'+ (r.perfect?'★ ':r.complete?'✓ ':'')+(!r.unlocked?w[6]:r.done+'/6')+'</small>';
   b.appendChild(art);b.appendChild(label);b.onclick=()=>renderMissionPicker(i);
   layer.appendChild(b);nodes.push(b);
  }
