@@ -407,3 +407,12 @@ header .logo{color:#265a43;font-size:14px;font-weight:900;letter-spacing:.075em;
 #albumClose{width:100%;margin-top:14px}
 #albumEmpty{margin:15px 0;padding:20px;background:#edf2e5;border-radius:14px;font-size:14px;color:#536c59;text-align:center}
 @media(max-width:740px){.album-card{padding:15px}.album-layout{display:flex;flex-direction:column;gap:12px}.album-browser,#albumDetail{width:100%}#albumList{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.album-island{flex:0 0 44%;scroll-snap-align:start;min-height:66px}.album-menu{min-height:39px}#albumTabs button{font-size:12px}#albumCanvas{border-radius:12px}#albumIntro{font-size:12px}}
+/* Keep unselected album controls readable over pale paper surfaces. */
+#albumTabs button{color:#2b5942;margin:0}
+#albumTabs button.active{color:#fff}
+#albumList button.album-island{color:#2a553e;margin:0}
+#albumList button.album-island b{color:#2a553e}
+#albumPages button{color:#315b44;margin:0}
+.album-card .hint-head{align-items:center;margin-bottom:10px}
+.album-card .hint-head h2{margin:0}
+.album-card #albumCloseX{margin:0;min-width:38px;min-height:38px;padding:4px 10px}
