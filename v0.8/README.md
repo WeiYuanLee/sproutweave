@@ -25,3 +25,6 @@ v0.8 writes only its own versioned save keys. On first start it copies v0.7 sett
 Any static server (e.g. `python -m http.server 8080`).
 `node logic-test.cjs`: base challenge regressions, 400 seeded offer sequences, restoration solutions, demolition preview, independent turn counters, saved restoration, reversible evolution and actual creature arrival/departure, permanent collection, six languages, settlement, v0.7 save separation and old free build.
 Append `?debug=1` for frame diagnostics. Device-specific FPS and longer-term balance need playtesting.
+
+### v0.8.1
+Localised the brand subtitle, tagline and browser title in all six languages. Demolition labels now describe removal and keep the tool selected while disturbance sources remain. Daily-quest bonuses are free-build only, so challenge placement previews exactly match the score change. Rare deer appear nearer the front of their forest.

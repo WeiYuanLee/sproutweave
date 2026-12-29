@@ -134,7 +134,7 @@ function renderEcoPreview(type,before,after,impact,committed=false){
  }).join("");
  const evoChange=EVO_KEYS.filter(k=>impact.delta[k]).map(k=>'<span class="impact-chip '+(impact.delta[k]>0?"positive":"negative")+'">'+(impact.delta[k]>0?(committed?v8Text().appeared:v8Text().emerge):(committed?v8Text().gone:v8Text().lost))+' '+u.metrics[k][0]+'</span>').join("");
  const animalChange=[...impact.gained.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)).map(k=>'<span class="impact-chip positive">'+(committed?u.arrived:u.arrive)+' '+t().combo[k]+'</span>'),...impact.lost.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)).map(k=>'<span class="impact-chip negative">'+(committed?u.left:u.leave)+' '+t().combo[k]+'</span>')].join("");
- $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+(committed?u.committed:u.preview)+'</strong><div class="impact-chips">'+(visible+animalChange+evoChange||'<span>'+u.noChange+'</span>')+'</div><small>'+u.tips[type]+'</small>';
+ $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+(committed?u.committed:type==="bulldoze"?({zh:"拆除後",en:"After removal",ja:"撤去後",ko:"철거 후",es:"Después de retirar",fr:"Après le retrait"}[save.lang]||"After removal"):u.preview)+'</strong><div class="impact-chips">'+(visible+animalChange+evoChange||'<span>'+u.noChange+'</span>')+'</div><small>'+u.tips[type]+'</small>';
  ecoGoals(committed?null:after);
 }
 function missionResults(id,ec,score){

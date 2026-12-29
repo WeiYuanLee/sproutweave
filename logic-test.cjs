@@ -86,3 +86,13 @@ assert.equal(run('curScore().has.spirit'),true);assert.equal(run('curScore().eco
 const free=run('JSON.stringify({N,board})');run('showMenu();startGame("free")');assert.equal(run('JSON.stringify({N,board})'),free);
 assert.equal(storage.get("sproutweave-save"),oldSave);assert.equal(storage.get("sproutweave-challenge-v1"),"legacy-session");
 console.log("PASS: four feasible mission layouts, 96 unique offers, preview and confirmed loss of deer habitat, animal removal, tile inspection, save/restore, unlock, 24-turn automatic end, old free-build and saves preserved.");
+
+// Actual menu-selector event updates brand text in all six languages and persists it.
+for(const lang of ["zh","en","ja","ko","es","fr"]){
+ run('showMenu()');get("langSelMenu").value=lang;get("langSelMenu").onchange();
+ assert.equal(get("brandSubtitle").textContent,run('BRAND[save.lang][0]'));
+ assert.equal(get("brandTagline").textContent,run('BRAND[save.lang][1]'));
+ assert.equal(run("save.lang"),lang);
+}
+({run,get}=boot());assert.equal(get("brandSubtitle").textContent,"Île de vie");
+console.log("PASS: six-language live brand subtitle/tagline switching and persistence.");

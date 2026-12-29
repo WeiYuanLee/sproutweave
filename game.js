@@ -11,6 +11,22 @@ const COMBOS=[
  {id:"wetland",pts:60,animal:null},{id:"spirit",pts:150,animal:"✨",rare:3}];
 const LANGS=["zh","en","ja","ko","es","fr"];
 const LANGNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español",fr:"Français"};
+// Brand name stays global; its localised subtitle and tagline switch with the UI.
+const BRAND={
+ zh:["生息之島","每一格，都孕育著生命。"],
+ en:["Isle of Life","Every tile brings life."],
+ ja:["生命の島","一マスごとに、命が芽吹く。"],
+ ko:["생명의 섬","모든 칸에 생명이 피어납니다."],
+ es:["Isla de vida","Cada casilla da vida."],
+ fr:["Île de vie","Chaque case donne vie."]
+};
+function updateBrand(){
+ const [subtitle,tagline]=BRAND[save.lang]||BRAND.en;
+ $("brandSubtitle").textContent=subtitle;
+ $("brandTagline").textContent=tagline;
+ document.title="Sproutweave · "+subtitle;
+}
+
 const L={
 zh:{challenge:"🏝️ 挑戰模式",free:"🎨 自由建造",best:"最高分",grade:"最佳評級",score:"生態分",turn:"回合",left:"空格",quests:"今日任務",confirm:"確認放置",cancel:"取消",will:"將觸發",guide:"生態圖鑑",combos:"生態組合",animals:"動物收藏",ach:"成就",daily:"每日任務",close:"關閉",again:"再建一座島",home:"回主選單",done:"島嶼完成！",expand:"島嶼擴建！",level:"島嶼等級",next:"下一級",max:"最高級",season:["春","夏","秋","冬"],stage:["荒蕪島嶼","棲地形成","萬物共生","夢幻生態島"],types:{tree:"樹木",flower:"花田",lake:"湖泊",house:"房屋",rock:"岩石",bulldoze:"拆除"},combo:{forest:"森林",deer:"小鹿來訪",butterfly:"蝴蝶飛舞",duck:"鴨子安家",happiness:"居民幸福",fox:"狐狸棲地",wetland:"濕地",spirit:"稀有精靈"},hint:{forest:"3 棵樹相鄰",deer:"森林旁有湖泊",butterfly:"花田旁有樹",duck:"湖旁長蘆葦（花或樹）",happiness:"房屋旁有花田",fox:"岩石旁有森林",wetland:"3 座湖泊相連",spirit:"森林＋濕地＋花田"},event:{meteor:"☄️ 流星雨",rainbow:"🌈 彩虹",harvest:"🌾 豐收季"},questDone:"任務完成",achUnlock:"成就解鎖",remove:"拆除",replace:"替換"},
 en:{challenge:"🏝️ Challenge",free:"🎨 Free Build",best:"Best",grade:"Best Grade",score:"Eco Score",turn:"Turn",left:"empty",quests:"Daily Quests",confirm:"Place",cancel:"Cancel",will:"Will trigger",guide:"Field Guide",combos:"Eco Combos",animals:"Animals",ach:"Achievements",daily:"Daily Quests",close:"Close",again:"Build Again",home:"Home",done:"Island Complete!",expand:"Island Expanded!",level:"Island Lv.",next:"next",max:"MAX",season:["Spring","Summer","Autumn","Winter"],stage:["Barren Isle","Habitat Forming","Life Together","Dream Eco Isle"],types:{tree:"Tree",flower:"Flowers",lake:"Lake",house:"House",rock:"Rock",bulldoze:"Remove"},combo:{forest:"Forest",deer:"Deer Visit",butterfly:"Butterflies",duck:"Ducks Settle",happiness:"Happy Residents",fox:"Fox Habitat",wetland:"Wetland",spirit:"Rare Spirit"},hint:{forest:"3 adjacent trees",deer:"Lake by a forest",butterfly:"Flowers by a tree",duck:"Reeds by lake (flower/tree)",happiness:"House by flowers",fox:"Rock by a forest",wetland:"3 connected lakes",spirit:"Forest + Wetland + Flowers"},event:{meteor:"☄️ Meteor Shower",rainbow:"🌈 Rainbow",harvest:"🌾 Harvest"},questDone:"Quest Complete",achUnlock:"Achievement",remove:"Remove",replace:"Replace"},
@@ -360,7 +376,7 @@ function startGame(m,id=null){
  $("menu").style.display="none";$("game").style.display="block";
  setAmbient(true);persist();renderToolbar();updateHUD()}
 function showMenu(){
- resetScene();
+ updateBrand();resetScene();
  if(mode==="free")saveFree();
  $("game").style.display="none";$("menu").style.display="";setAmbient(false);
  $("btnChallenge").textContent=readChallenge()?"🏝️ "+help().resume:t().challenge;$("btnFree").textContent=t().free;
@@ -371,7 +387,7 @@ function showMenu(){
  if(readChallenge())$("newRunBtn").onclick=()=>renderMissionPicker(true);
  drawPreviewIsland()}
 function fillLang(sel){sel.innerHTML=LANGS.map(l=>`<option value="${l}">${LANGNAME[l]}</option>`).join("");
- sel.value=save.lang;sel.onchange=()=>{save.lang=sel.value;persist();
+ sel.value=save.lang;sel.onchange=()=>{save.lang=sel.value;persist();updateBrand();
   $("langSel").value=save.lang;$("langSelMenu").value=save.lang;
   document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
   if($("game").style.display==="block"){const tile=preview?[preview.x,preview.y]:inspectedTile;preview=null;renderToolbar();updateHUD();if(tile)showPreview(...tile)}else showMenu()}}

@@ -104,7 +104,9 @@ assert.equal(run('curScore().eco.metrics.pressure'),0);assert.equal(run('mission
 run('selTool=choices.indexOf("tree");showPreview(2,1)');
 assert.ok(run('preview.ecoAfter.metrics.ancient===1&&preview.ecoAfter.metrics.rareDeer===1'));
 assert.ok(get("ecoNote").innerHTML.includes("金角鹿"));
+const predictedForestScore=run('curScore().score+preview.delta');
 run('confirmPlace();drawWorld(16)');
+assert.equal(run('curScore().score'),predictedForestScore);
 assert.equal(run('missionStars(missionId,curScore().eco)'),3);
 assert.ok(run('creatures.some(c=>c.id==="goldDeer")'));
 assert.ok(run('save.discoveries.includes("ancient")&&save.discoveries.includes("rareDeer")'));
@@ -141,3 +143,13 @@ assert.equal(run('save.lang'),"en");
 assert.equal(storage.get("sproutweave-save-v07"),legacyV07);
 assert.equal(storage.get("sproutweave-challenge-v07"),"keep-this-v07-run");
 console.log("PASS: two restoration puzzles, demolition and independent counters, save/resume, evolution previews, rare animal arrival/departure, persistent collection, six locales, mission finish, automatic 16-turn end, versioned migration.");
+
+// Actual menu-selector event updates brand text in all six languages and persists it.
+for(const lang of ["zh","en","ja","ko","es","fr"]){
+ run('showMenu()');get("langSelMenu").value=lang;get("langSelMenu").onchange();
+ assert.equal(get("brandSubtitle").textContent,run('BRAND[save.lang][0]'));
+ assert.equal(get("brandTagline").textContent,run('BRAND[save.lang][1]'));
+ assert.equal(run("save.lang"),lang);
+}
+({run,get}=boot());assert.equal(get("brandSubtitle").textContent,"Île de vie");
+console.log("PASS: six-language live brand subtitle/tagline switching and persistence.");

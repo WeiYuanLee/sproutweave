@@ -148,7 +148,7 @@ function rebuildCreatures(){
  const id=(x,y)=>x+","+y;
  // Rare variants replace a normal animal in the qualifying region; insert first
  // so a dense island cannot hide a discovery behind the creature cap.
- if(ec){for(const r of trees){const a=r.find(([x,y])=>ec.rareDeer.has(id(x,y)));if(a)add("goldDeer",a,r,0)}
+ if(ec){for(const r of trees){const a=r.find(([x,y])=>ec.rareDeer.has(id(x,y)));if(a){const front=[...r].sort((p,q)=>(q[0]+q[1])-(p[0]+p[1]));add("goldDeer",front[0],front.slice(0,Math.max(2,Math.ceil(r.length/2))),0)}}
   for(const r of lakes){const a=r.find(([x,y])=>ec.rareDuck.has(id(x,y)));if(a)add("goldDuck",a,r,0)}}
  if(has.duck)lakes.forEach((r,i)=>{const spot=r.find(([x,y])=>ec?ec.duckSites.has(id(x,y)):neighbors(x,y,N).some(([a,b])=>["tree","flower"].includes(board[b][a])));if(spot){if(!ec||!r.some(([x,y])=>ec.rareDuck.has(id(x,y))))add("duck",spot,r,i);if(r.length>=3)add("duck",r[r.length-1],r,i+100)}});
  if(has.deer)trees.forEach((r,i)=>{const spot=r.find(([x,y])=>neighbors(x,y,N).some(([a,b])=>ec?ec.deerSites.has(id(a,b)):board[b][a]==="lake"));if(spot&&(!ec||!r.some(([x,y])=>ec.rareDeer.has(id(x,y)))))add("deer",spot,r,i)});
@@ -169,7 +169,7 @@ function updateCreature(c,dt){
   c.target=around.length?around[Math.floor(Math.random()*around.length)]:null;c.wait=worldTime+1300+Math.random()*1600}
 }
 function drawCreature(c,a,n,ss,clock){
- const q=iso(a.x,a.y,n),{cx,cy,tw,th}=q,ph=clock*.004+a.phase;
+ const q=iso(a.x,a.y,n),{cy,tw,th}=q,ph=clock*.004+a.phase,cx=q.cx+(a.id==="goldDeer"?tw*.22:0);
  const alpha=clamp((clock-a.spawn)/600,0,1);
  const rare=a.id==="goldDeer"||a.id==="goldDuck",visual=a.id==="goldDeer"?"deer":a.id==="goldDuck"?"duck":a.id;
  const lift=a.id==="butterfly"?tw*.35+Math.sin(ph)*4:a.id==="spirit"?tw*.42+Math.sin(ph*.7)*4:0;

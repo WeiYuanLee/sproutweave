@@ -23,3 +23,6 @@ Append `?debug=1` for opt-in frame diagnostics. Visual performance remains a tar
 - `scene.js`: original terrain/sprite composition; new ecology overlay is separately cached, with no per-frame ecosystem recalculation.
 - `style.css`: responsive interface.
 - `assets/`: unchanged v0.6.1 WebP sprites.
+
+### v0.7.1
+The brand subtitle, tagline and browser title now follow all six languages. Existing gameplay and v0.7 storage keys are unchanged.
