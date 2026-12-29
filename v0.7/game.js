@@ -227,8 +227,10 @@ function renderToolbar(){
  resetEcoFeedback();
  const tools=mode==="challenge"?choices:[...TYPES,"bulldoze"];
  tools.forEach((type,i)=>{const b=document.createElement("button");
+  const role={tree:"forest",lake:"water",flower:"pollinator",house:"homes",rock:"fox"};
+  const toolSub=mode==="challenge"?(type==="house"?"⚠ ":"")+ecoText().metrics[role[type]][0]:type==="bulldoze"?"":BASE[type]+" pt";
   b.className="tool"+(selTool===type&&mode==="free"||mode==="challenge"&&selTool===i?" sel":"");
-  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div><div class="pt">${type==="bulldoze"?"":BASE[type]+" pt"}</div>`;
+  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div><div class="pt">${toolSub}</div>`;
   b.onclick=()=>{const tile=preview?[preview.x,preview.y]:locatedTile;selTool=mode==="challenge"?i:type;preview=null;inspectedTile=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});resetEcoFeedback();
    if(mode==="challenge"){saveChallenge();if(tile&&!board[tile[1]][tile[0]])showPreview(...tile)}};
   bar.appendChild(b)})}

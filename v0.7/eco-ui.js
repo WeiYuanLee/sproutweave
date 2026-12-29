@@ -79,7 +79,10 @@ function ecoGoals(after=null){
 }
 function resetEcoFeedback(){
  const note=$("ecoNote");note.hidden=mode!=="challenge";
- note.textContent=mode==="challenge"?ecoText().inspect:"";
+ if(mode==="challenge"){
+  const type=selectedType(),u=ecoText();
+  note.innerHTML=type?'<strong>'+ICON[type]+' '+t().types[type]+'</strong><small>'+u.tips[type]+'</small><small>'+u.inspect+'</small>':u.inspect;
+ }else note.textContent="";
  if(mode==="challenge")ecoGoals();
 }
 function inspectEcoTile(x,y){

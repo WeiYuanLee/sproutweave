@@ -75,3 +75,5 @@ header .logo{color:#265a43;font-size:14px;font-weight:900;letter-spacing:.075em;
 @media(max-width:740px){.goal-label{font-size:11px}.goal-rule{font-size:10px;line-height:1.25}.goal strong{font-size:17px}}
 
 #previewBar .delta.negative{color:#af552b}
+
+@media(max-width:420px){header .logo{display:none}.tool .pt{line-height:1.2;font-size:10px;white-space:normal}.goal-rule{min-height:24px}#ecoNote>small{line-height:1.35}}
