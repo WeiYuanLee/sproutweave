@@ -71,27 +71,37 @@ function ecoGoals(after=null){
  const panel=$("missionPanel");panel.hidden=mode!=="challenge";
  $("ecoToggle").hidden=mode!=="challenge";$("finishBtn").hidden=true;
  if(mode!=="challenge"){$("ecoLegend").hidden=true;$("terrainPanel").hidden=true;$("weatherPanel").hidden=true;return}
- const u=ecoText(),c=campaignText(),now=curScore().eco,progress=missionProgress(missionId,now),shown=after?missionProgress(missionId,after):progress,stars=missionStars(missionId,now);
+ const u=ecoText(),c=campaignText(),h=hintText(),now=curScore().eco,progress=missionProgress(missionId,now),shown=after?missionProgress(missionId,after):progress,stars=missionStars(missionId,now);
  $("missionName").textContent=missionTitle(missionId);$("missionCount").textContent="★ "+stars+"/3";
+ $("statusBtn").title=h.status;$("statusBtn").setAttribute("aria-label",h.status);
  $("goalGrid").innerHTML=progress.map((g,i)=>{
   const next=shown[i],diff=next.value-g.value,good=g.op==="max"?diff<0:diff>0,cls=next.done?" done":diff?(good?" improve":" regress"):"";
-  return '<div class="goal'+cls+(i===0?' required':'')+'"><span class="goal-rank">'+(i===0?'◆ '+c.main:c.bonus)+'</span><span class="goal-label">'+u.metrics[g.key][0]+'</span><strong>'+g.value+(diff?' <span class="goal-change '+(good?"positive":"negative")+'">→ '+next.value+'</span>':"")+'<small> '+(g.op==="max"?"≤":"/")+' '+g.target+'</small></strong><span class="goal-track"><i style="width:'+(g.op==="max"?(g.done?100:0):Math.min(100,g.value/g.target*100))+'%;"></i></span><small class="goal-rule">'+u.metrics[g.key][1]+'</small></div>'
+  const value=g.value+(diff?' <span class="goal-change '+(good?"positive":"negative")+'">→ '+next.value+'</span>':"");
+  const rule=u.metrics[g.key][1],rank=i===0?c.main:c.bonus;
+  return '<button type="button" data-goal="'+i+'" class="goal'+cls+(i===0?' required':'')+'" aria-label="'+rank+' · '+u.metrics[g.key][0]+' · '+rule+'" title="'+rule+'"><span class="goal-rank">'+(i===0?'◆ '+h.primary:h.bonus)+'</span><span class="goal-label">'+u.metrics[g.key][0]+'</span><strong>'+value+'<small> '+(g.op==="max"?"≤":"/")+' '+g.target+'</small></strong><span class="goal-help" aria-hidden="true">'+(next.done?"✓":"?")+'</span><span class="goal-track"><i style="width:'+(g.op==="max"?(next.done?100:0):Math.min(100,next.value/g.target*100))+'%;"></i></span></button>'
  }).join("");
+ // Keep an actual actionable rule visible, not a collection of tiny instructions.
+ const focus=progress.findIndex((g,i)=>!g.done||!shown[i].done);
+ const focusEl=$("goalFocus");focusEl.hidden=focus<0;
+ if(focus>=0){const g=progress[focus],rule=u.metrics[g.key][1];focusEl.setAttribute("data-goal",String(focus));focusEl.setAttribute("aria-label",h.hint+" · "+rule);focusEl.innerHTML='<span class="focus-label">'+h.next+'</span><span class="focus-rule">'+rule+'</span><span class="focus-help" aria-hidden="true">›</span>'}
+ const left=missionLimit(missionId)-turn,urgent=$("missionUrgent");
+ const canFinish=missionClear(missionId,now);urgent.hidden=over||left>2||left<=0||canFinish;
+ urgent.textContent=!progress[0].done?formatHint(h.fewMain,left):formatHint(h.fewBonus,left);
+ $("turnPill").classList.toggle("turn-warning",!urgent.hidden);
  $("ecoSummary").innerHTML='<span>🟢 '+u.metrics.forest[0]+' '+now.metrics.forest+'</span><span>💧 '+u.metrics.water[0]+' '+now.metrics.water+'</span><span class="'+(now.metrics.pressure?"warn":"")+'">⚠ '+u.metrics.pressure[0]+' '+now.metrics.pressure+'</span>';
  const v=v8Text(),active=EVO_KEYS.filter(k=>now.metrics[k]>0);
  $("evolutionStatus").innerHTML='<span class="evolution-badges">'+(active.length?active.map(k=>'<span>'+EVO_ICONS[k]+' '+u.metrics[k][0]+' ×'+now.metrics[k]+'</span>').join(""):v.noEvolution)+'</span><button id="openAtlas" type="button">✦ '+v.atlas+' '+save.discoveries.length+'/4</button>';
  $("openAtlas").onclick=showGuide;
  terrainInfo(now,after);eventInfo(now,after);
- $("finishBtn").hidden=over||!missionClear(missionId,now);$("finishBtn").textContent=c.finish+" · "+stars+"★";
- $("ecoToggle").textContent=(ecoView?"● ":"○ ")+u.view;$("ecoToggle").setAttribute("aria-pressed",String(ecoView));
- $("ecoLegend").hidden=!ecoView;$("ecoLegend").textContent=u.legend;
+ // Persistent disturbance is important only when something is affected.
+ const alert=$("ecoAlert");alert.hidden=now.metrics.pressure===0;alert.textContent="⚠ "+u.metrics.pressure[0]+" "+now.metrics.pressure;alert.title=h.status;alert.onclick=openStatusHint;
+ $("finishBtn").hidden=over||!canFinish;$("finishBtn").textContent=c.finish+" · "+stars+"★";
+ $("ecoToggle").textContent=(ecoView?"● ":"○ ")+u.view;$("ecoToggle").setAttribute("aria-pressed",String(ecoView));$("ecoToggle").title=h.viewHelp;
+ $("ecoLegend").hidden=true;$("ecoLegend").textContent=u.legend;
 }
 function resetEcoFeedback(){
- const note=$("ecoNote");note.hidden=mode!=="challenge";
- if(mode==="challenge"){
-  const type=selectedType(),u=ecoText();
-  note.innerHTML=type?'<strong>'+ICON[type]+' '+t().types[type]+'</strong><small>'+u.tips[type]+'</small><small>'+u.inspect+'</small>':u.inspect;
- }else note.textContent="";
+ closeFeedback();
+ $("buildHint").textContent=selectedType()==="bulldoze"?hintText().remove:hintText().build;
  if(mode==="challenge")ecoGoals();
 }
 function inspectEcoTile(x,y){
@@ -107,18 +117,28 @@ function inspectEcoTile(x,y){
  else if(type==="flower")status=(ec.pollinators.has(id)||ec.shoreFlowers.has(id))?"✓ "+u.flowerGood:u.flowerNeed;
  else if(type==="rock")status=ec.foxSites.has(id)?"✓ "+u.rockGood:u.rockNeed;
  const eventNote=eventTileNote(ec,id);if(eventNote)status=eventNote;
+ setBoardNotice(eventNote?("⚠ "+(ec.dry.has(id)?eventText().dry:eventText().flood)):ec.pressure.has(id)?"⚠ "+u.metrics.pressure[0]:"");
  const evol=EVO_KEYS.filter(k=>ec[k].has(id));
  if(evol.length)status+=" · ✦ "+evol.map(k=>u.metrics[k][0]).join(" · ");
- $("ecoNote").hidden=false;$("ecoNote").innerHTML="<strong>"+ICON[type]+" "+t().types[type]+"</strong><span>"+status+"</span><small>"+u.tips[type]+"</small>";
+ const title=ICON[type]+" "+t().types[type];
+ hintChanges={title,chips:['<span>'+status+'</span>'],tip:u.tips[type]};
+ $("ecoNote").hidden=false;$("ecoNote").innerHTML='<div class="feedback-head"><strong>'+title+'</strong>'+hintButton(hintText().details,"impact")+'</div><span>'+status+'</span>';
 }
 function renderEcoPreview(type,before,after,impact,committed=false){
  if(mode!=="challenge")return;
- const u=ecoText(),keys=Object.keys(impact.delta).filter(k=>impact.delta[k]!==0),visible=keys.map(k=>{
+ const u=ecoText(),h=hintText(),goals=new Set(MISSIONS[missionId].goals.map(g=>g[0])),items=[];
+ const chip=(label,good,priority)=>items.push({priority:good?priority:priority+100,html:'<span class="impact-chip '+(good?"positive":"negative")+'">'+label+'</span>'});
+ for(const k of Object.keys(impact.delta).filter(k=>impact.delta[k]!==0)){
   const d=impact.delta[k],good=k==="pressure"?d<0:d>0;
-  return '<span class="impact-chip '+(good?"positive":"negative")+'">'+u.metrics[k][0]+' '+sig(d)+'</span>';
- }).join("");
- const evoChange=EVO_KEYS.filter(k=>impact.delta[k]).map(k=>'<span class="impact-chip '+(impact.delta[k]>0?"positive":"negative")+'">'+(impact.delta[k]>0?(committed?v8Text().appeared:v8Text().emerge):(committed?v8Text().gone:v8Text().lost))+' '+u.metrics[k][0]+'</span>').join("");
- const animalChange=[...impact.gained.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)).map(k=>'<span class="impact-chip positive">'+(committed?u.arrived:u.arrive)+' '+t().combo[k]+'</span>'),...impact.lost.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)).map(k=>'<span class="impact-chip negative">'+(committed?u.left:u.leave)+' '+t().combo[k]+'</span>')].join("");
- $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+(committed?u.committed:type==="bulldoze"?({zh:"拆除後",en:"After removal",ja:"撤去後",ko:"철거 후",es:"Después de retirar",fr:"Après le retrait"}[save.lang]||"After removal"):u.preview)+'</strong><div class="impact-chips">'+(visible+animalChange+evoChange||'<span>'+u.noChange+'</span>')+'</div><small>'+u.tips[type]+'</small>';
+  if(EVO_KEYS.includes(k)){chip((d>0?(committed?v8Text().appeared:v8Text().emerge):(committed?v8Text().gone:v8Text().lost))+' '+u.metrics[k][0],good,95);continue}
+  chip(u.metrics[k][0]+' '+sig(d),good,goals.has(k)?90:k==="pressure"?96:50);
+ }
+ for(const k of impact.gained.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)))chip((committed?u.arrived:u.arrive)+" "+t().combo[k],true,75);
+ for(const k of impact.lost.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)))chip((committed?u.left:u.leave)+" "+t().combo[k],false,85);
+ items.sort((a,b)=>b.priority-a.priority);
+ const note=$("ecoNote"),title=committed?u.committed:u.preview;
+ hintChanges={title,chips:items.map(i=>i.html),tip:u.tips[type]||""};
+ note.hidden=!items.length;note.innerHTML=items.length?'<div class="feedback-head"><strong>'+title+'</strong>'+hintButton(h.details,"impact")+'</div><div class="impact-chips">'+items.slice(0,2).map(i=>i.html).join("")+(items.length>2?'<button class="impact-more" type="button" data-hint="impact">'+formatHint(h.more,items.length-2)+'</button>':'')+'</div>':"";
+ if(!committed)setBoardNotice(impact.delta.pressure>0?"⚠ "+u.metrics.pressure[0]+" "+sig(impact.delta.pressure):"");
  ecoGoals(committed?null:after);
 }

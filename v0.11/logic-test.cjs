@@ -3,10 +3,10 @@ const storage=new Map([["sproutweave-save",JSON.stringify({best:1690,lang:"zh",s
 const oldSave=storage.get("sproutweave-save");
 function boot(){
  const canvasCtx=new Proxy({}, {get(t,k){if(k==="createLinearGradient"||k==="createRadialGradient")return ()=>({addColorStop(){}});return t[k]||(()=>{})}});
- function el(id){const classes=new Set();return{style:{},className:"",classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},contains(k){return classes.has(k)},toggle(k,b){b?classes.add(k):classes.delete(k)}},children:[],getContext(){return canvasCtx},appendChild(e){this.children.push(e)},setAttribute(){},addEventListener(){},innerHTML:"",textContent:"",getBoundingClientRect(){return {left:0,top:0,width:760,height:590}}}}
+ function el(id){const classes=new Set();return{style:{},dataset:{},className:"",classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},contains(k){return classes.has(k)},toggle(k,b){b?classes.add(k):classes.delete(k)}},children:[],getContext(){return canvasCtx},appendChild(e){this.children.push(e)},setAttribute(k,v){if(k==="data-goal")this.dataset.goal=v},addEventListener(){},innerHTML:"",textContent:"",getBoundingClientRect(){return {left:0,top:0,width:760,height:590}}}}
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,el(id));return els.get(id)};
  const context=vm.createContext({console,Date,Math,performance,Image:class{constructor(){this.complete=false}},matchMedia:()=>({matches:false}),document:{getElementById:get,createElement:el,documentElement:{lang:""},hidden:false,addEventListener(){},querySelector(){return null}},window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
- for(const name of ["levels.js","ecology.js","terrain-ui.js","event-ui.js","eco-ui.js","campaign-ui.js","scene.js","game.js"])vm.runInContext(fs.readFileSync(name,"utf8"),context,{filename:name});
+ for(const name of ["levels.js","ecology.js","terrain-ui.js","event-ui.js","eco-ui.js","campaign-ui.js","hint-ui.js","scene.js","game.js"])vm.runInContext(fs.readFileSync(name,"utf8"),context,{filename:name});
  return {run:s=>vm.runInContext(s,context),get};
 }
 const plans=require("./level-plans.cjs");
@@ -373,3 +373,70 @@ run('clearChallenge();startGame("challenge","level37")');assert.equal(run('missi
 run('clearChallenge()');({run,get}=boot());assert.equal(run('readChallenge()'),null);
 assert.equal(storage.get("sproutweave-save-v10"),v10record);assert.equal(storage.get("sproutweave-challenge-v10"),v10run);
 console.log("PASS: v0.10 records and active run import once, level37 unlocked from previous clears, stable version untouched.");
+
+// v0.11.1: priority instructions, progressive hints, settings and board-local empty count.
+run('save.lang="zh";clearChallenge();save.missionRecords.level24={cleared:true,stars:3};startGame("challenge","level25")');
+assert.ok(get("stageLine").hidden);
+assert.equal(get("stageLine").textContent,"");
+assert.equal(get("boardEmpty").textContent,run('formatHint(hintText().remaining,emptyTiles().length)'));
+assert.ok(!get("emptyBtn").textContent.includes(String(run('emptyTiles().length'))));
+assert.equal(get("goalFocus").dataset.goal,"0");
+assert.ok(get("goalFocus").innerHTML.includes(run('ecoText().metrics.corridor[1]')));
+assert.ok(!get("goalFocus").hidden);
+assert.ok(get("ecoNote").hidden);
+const boardBeforeHint=run('JSON.stringify({board,turn,eventHistory})');
+get("goalFocus").onclick();
+assert.equal(run('hintOpen'),true);
+assert.equal(get("game").inert,true);
+assert.ok(get("hintBody").innerHTML.includes(run('ecoText().metrics.corridor[1]')));
+run('showPreview(...emptyTiles()[0]);confirmPlace();findEmpty()');
+assert.equal(run('JSON.stringify({board,turn,eventHistory})'),boardBeforeHint);
+get("hintClose").onclick();
+assert.equal(run('hintOpen'),false);
+assert.equal(get("game").inert,false);
+run('findEmpty()');
+assert.ok(run('preview'));
+const previewBeforeSettings=run('JSON.stringify({x:preview.x,y:preview.y,type:preview.type,delta:preview.delta,turn})');
+get("settingsBtn").onclick();
+assert.equal(run('settingsOpen'),true);
+assert.equal(get("game").inert,true);
+assert.ok(get("seasonDescription").textContent.includes("不影響生態"));
+const oldSeason=run('season');get("seasonBtn").onclick();
+assert.equal(run('season'),(oldSeason+1)%4);
+assert.equal(run('JSON.stringify({x:preview.x,y:preview.y,type:preview.type,delta:preview.delta,turn})'),previewBeforeSettings);
+run('confirmPlace()');
+assert.equal(run('turn'),0);
+get("settingsClose").onclick();
+assert.equal(get("game").inert,false);
+get("cancelBtn").onclick();
+for(const step of plans.level25)perform(...step);
+assert.equal(run('threeStarPromptOpen'),true);
+get("threeStarKeep").onclick();
+assert.equal(get("goalFocus").hidden,true);
+assert.ok(get("ecoNote").innerHTML.includes("data-hint"));
+assert.ok((get("ecoNote").innerHTML.match(/class="impact-chip /g)||[]).length<=2);
+run('openImpactHint()');
+assert.equal(run('hintOpen'),true);
+assert.ok(get("hintBody").innerHTML.includes("hint-impact"));
+get("hintClose").onclick();
+run('selTool=0;showPreview(2,0)');
+assert.ok(!get("boardNotice").hidden);
+assert.ok(get("boardNotice").textContent.includes("不可建造"));
+run('clearChallenge();save.missionRecords.level36={cleared:true,stars:3};startGame("challenge","level37")');
+assert.ok(get("weatherPanel").innerHTML.includes("乾旱"));
+assert.ok(!get("weatherPanel").innerHTML.includes(run('eventText().rules[1]')));
+run('openWeatherHint()');
+assert.ok(get("hintBody").innerHTML.includes(run('eventText().rules[1]')));
+get("hintClose").onclick();
+run('openStatusHint()');assert.ok(get("hintBody").innerHTML.includes(run('ecoText().metrics.forest[0]')));
+get("hintClose").onclick();
+for(const lang of ["zh","en","ja","ko","es","fr"]){
+ run('save.lang="'+lang+'";updateHUD();openGoalHint(0)');
+ assert.ok(get("hintBody").innerHTML.includes(run('ecoText().metrics.droughtReady[1]')));
+ assert.ok(get("goalFocus").innerHTML.includes(run('ecoText().metrics.droughtReady[1]')));
+ assert.equal(get("boardEmpty").textContent,run('formatHint(hintText().remaining,emptyTiles().length)'));
+ get("hintClose").onclick();
+ run('openSettings()');assert.equal(get("settingsTitle").textContent,run('settingsText()[0]'));get("settingsClose").onclick();
+}
+run('startGame("free")');assert.ok(get("missionPanel").hidden);assert.ok(!get("stageLine").hidden);assert.ok(!get("stageLine").textContent.includes("×"));assert.ok(get("emptyBtn").hidden);
+console.log("PASS: compact HUD, board-local remaining cells, prominent actionable goals, hint/impact/weather dialogs, settings modal, nonmutating seasonal appearance and six locale checks.");

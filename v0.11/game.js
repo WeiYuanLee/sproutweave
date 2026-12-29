@@ -215,17 +215,17 @@ function removableTiles(){
 function updateFinder(){
  const finder=$("emptyBtn"),removing=mode==="challenge"&&selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();
  finder.hidden=mode!=="challenge"||tiles.length===0||over;
- finder.textContent="⌖ "+(removing?v8Text().findPressure:help().find)+" · "+tiles.length;
+ finder.textContent="⌖ "+(removing?v8Text().findPressure:help().find);finder.title=removing?v8Text().findPressure:hintText().emptyHelp;
  finder.disabled=tiles.length===0||over;
 }
 function findEmpty(){
- if(mode!=="challenge"||over||pausedByHost)return;
+ if(mode!=="challenge"||over||pausedByHost||hintOpen||settingsOpen)return;
  const removing=selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();if(!tiles.length)return;
  const i=locatedTile?tiles.findIndex(([x,y])=>x===locatedTile[0]&&y===locatedTile[1]):-1;
  locatedTile=tiles[(i+1)%tiles.length];
  if(!selectedType())selTool=0;
  showPreview(...locatedTile);
- $("buildHint").textContent=removing?v8Text().removeHint:help().hint;
+ $("buildHint").textContent=hintText().confirm;
 }
 function drawChoices(){
  const bag=[...TYPES];
@@ -242,42 +242,44 @@ function nextBanner(){const b=$("banner");const msg=bannerQueue.shift();
 function updateHUD(){
  const{score}=curScore(),lv=levelOf(score),thr=[0,200,450,750,1100,1100];
  $("scorePill").textContent="🌿 "+t().score+" "+score;
- const empty=emptyTiles().length;
+ const empty=emptyTiles().length,h=hintText();
+ $("boardEmpty").textContent=formatHint(h.remaining,empty);
+ $("game").classList.toggle("free-mode",mode==="free");
+ for(const [id,label] of [["seasonBtn",h.season+" · "+t().season[season]],["soundBtn",h.sound],["guideBtn",h.guide],["homeBtn",h.home],["buildHelpBtn",h.hint]]){$(id).title=label;$(id).setAttribute("aria-label",label)}
  updateFinder();
  $("turnPill").textContent=mode==="challenge"?("⏳ "+t().turn+" "+turn+"/"+missionLimit(missionId)):("🎨 "+t().free);
  ensureQuestDay();const done=dailyQuests().filter(q=>save.questClaimed.includes(q.id)).length;
  $("questPill").hidden=mode==="challenge";$("questPill").textContent="🎯 "+done+"/3";
- $("seasonBtn").textContent=["🌸","☀️","🍂","❄️"][season];
+ renderSettings();
  $("soundBtn").textContent=save.sound?"🔊":"🔇";
  const lo=thr[lv-1],hi=thr[lv];$("levelfill").style.width=(lv>=5?100:Math.min(100,(score-lo)/(hi-lo)*100))+"%";
- $("stageLine").textContent=mode==="challenge"?t().season[season]+" · "+N+"×"+N+" · "+empty+" "+t().left:t().level+" Lv."+lv+" · "+t().stage[stageOf(score)]+" · "+t().season[season]+
-  (lv<5?(" · "+t().next+" "+hi):" · "+t().max)+" · "+N+"×"+N;
+ $("stageLine").hidden=mode==="challenge";$("stageLine").textContent=mode==="challenge"?"":t().level+" Lv."+lv+" · "+t().stage[stageOf(score)]+(lv<5?(" · "+t().next+" "+hi):" · "+t().max);
+ if(mode==="free")$("turnPill").classList.remove("turn-warning");
  $("levelbar").hidden=mode==="challenge";
  ecoGoals(preview?.ecoAfter||null);
  if(score>save.best){save.best=score;persist()}
  checkAchievements()}
 function renderToolbar(){
- const instructions={zh:"選擇物件，再點島嶼格子預覽；再次點擊即可建造。",en:"Choose an item, tap a tile to preview, then tap again to build.",ja:"アイテムを選び、マスをタップしてプレビュー。再タップで配置。",ko:"물건을 고르고 칸을 눌러 미리 본 뒤 한 번 더 누르세요.",es:"Elige un objeto y toca una casilla dos veces para construir.",fr:"Choisissez un objet et touchez deux fois une case pour construire."};
- $("buildHint").textContent=instructions[save.lang]||instructions.en;
  const bar=$("toolbar");bar.innerHTML="";
  resetEcoFeedback();
  const tools=mode==="challenge"?(canRemove(missionId)?[...choices,"bulldoze"]:choices):[...TYPES,"bulldoze"];
  tools.forEach((type,i)=>{const b=document.createElement("button");
   const role={tree:"forest",lake:"water",flower:"pollinator",house:"homes",rock:"fox"};
-  const toolSub=mode==="challenge"?(type==="bulldoze"?v8Text().demolish:(type==="house"?"⚠ ":"")+ecoText().metrics[role[type]][0]):type==="bulldoze"?"":BASE[type]+" pt";
+  const toolSub=mode==="challenge"?"":type==="bulldoze"?"":BASE[type]+" pt";
   b.className="tool"+(selTool===type&&mode==="free"||mode==="challenge"&&selTool===i?" sel":"");
-  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div><div class="pt">${toolSub}</div>`;
+  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.title=mode==="challenge"?(ecoText().tips[type]||t().types[type]):t().types[type];b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div>${toolSub?`<div class="pt">${toolSub}</div>`:""}`;
   b.onclick=()=>{const tile=preview?[preview.x,preview.y]:locatedTile;selTool=mode==="challenge"?i:type;preview=null;inspectedTile=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});resetEcoFeedback();updateFinder();
    if(mode==="challenge"){saveChallenge();if(tile&&(type==="bulldoze"?!!board[tile[1]][tile[0]]:!board[tile[1]][tile[0]]))showPreview(...tile)}};
   bar.appendChild(b)})}
 function selectedType(){return mode==="challenge"?(canRemove(missionId)&&selTool===3?"bulldoze":choices[selTool]):selTool}
 function showPreview(x,y){
- if(over||pausedByHost||threeStarPromptOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
+ if(over||pausedByHost||threeStarPromptOpen||hintOpen||settingsOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
  const type=selectedType();if(!type)return;
  if(mode==="challenge"&&!tileMutable(x,y)){inspectTerrainTile(x,y);return}
  if(mode==="challenge"&&board[y][x]&&type!=="bulldoze"){inspectEcoTile(x,y);return}
  if(mode==="free"&&type!=="bulldoze"&&board[y][x]===type)return;
  if(type==="bulldoze"&&!board[y][x])return;
+ setBoardNotice();
  const before=curScore();
  const nb=board.map(r=>[...r]);nb[y][x]=type==="bulldoze"?null:type;
  const after=scoreOf(nb,N,bonusScore,mode==="challenge"?ecoAnalyze(nb,N,missionId,turn+1,eventCarry(before.eco)):null);
@@ -290,15 +292,15 @@ function showPreview(x,y){
  $("pvText").textContent=(type==="bulldoze"?t().remove:ICON[type]+" "+t().types[type])+
   (trig.length?(" · "+t().will+" "+trig.map(c=>t().combo[c.id]).join("、")):"");
  $("confirmBtn").textContent="✔ "+(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
- $("previewBar").classList.add("show");if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
+ $("previewBar").classList.add("show");$("buildHint").textContent=mode==="challenge"?hintText().confirm:hintText().freeConfirm;if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
 function confirmPlace(){
- if(!preview||over||pausedByHost||threeStarPromptOpen)return;const{x,y,type,delta,trig,impact}=preview;
+ if(!preview||over||pausedByHost||threeStarPromptOpen||hintOpen||settingsOpen)return;const{x,y,type,delta,trig,impact}=preview;
  if(mode==="challenge"&&(!tileMutable(x,y)||board[y][x]&&!(canRemove(missionId)&&type==="bulldoze")||type==="bulldoze"&&!canRemove(missionId)))return;
  if(type==="bulldoze"&&!board[y][x])return;
  const replacing=board[y][x]&&type!=="bulldoze";
  const previousEco=mode==="challenge"?curScore().eco:null;eventHistory=eventCarry(previousEco);
  board[y][x]=type==="bulldoze"?null:type;ages[y][x]=1;invalidateBoard();markPlaced(x,y,type);
- preview=null;$("previewBar").classList.remove("show");
+ preview=null;setBoardNotice();$("previewBar").classList.remove("show");
  actions++;turn++;save.placed++;
  const{cx,cy}=iso(x,y,N);floaters.push({x:cx,y:cy-30,text:(delta>=0?"+":"")+delta,t0:Date.now()});
  // chain ripple: placed cell then neighbors sequentially
@@ -316,12 +318,12 @@ function confirmPlace(){
  if(state.eco){const newFinds=EVO_KEYS.filter(k=>state.eco.metrics[k]>0&&!save.discoveries.includes(k));if(newFinds.length){save.discoveries.push(...newFinds);banner("✦ "+newFinds.map(k=>ecoText().metrics[k][0]).join(" · "));}}
  COMBOS.forEach(c=>{if(has[c.id]&&!save.disc.includes(c.id)){save.disc.push(c.id);newCombo++;
   if(c.animal&&!save.animals.includes(c.id))save.animals.push(c.id)}});
- if(trig.length){runLater(()=>{banner(trig.map(id=>(COMBOS.find(c=>c.id===id).animal||"🌿")+" "+t().combo[id]).join("  "));sfx("combo");
+ if(trig.length){runLater(()=>{if(mode==="free")banner(trig.map(id=>(COMBOS.find(c=>c.id===id).animal||"🌿")+" "+t().combo[id]).join("  "));sfx("combo");
    trig.forEach(id=>{if(["duck","fox","spirit","deer"].includes(id))runLater(()=>sfx(id),260)})},420)}
  if(newCombo)questBump("combo2",newCombo);
  questSet("score400",curScore().score);
  // season every 12 actions
- if(actions%12===0){season=(season+1)%4;banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season])}
+ if(actions%12===0){season=(season+1)%4;if(mode==="free")banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season])}
  // expansion
  const score=curScore().score;
  if(mode==="free"){if(N===6&&score>=280)expand(7);else if(N===7&&score>=620)expand(8)}
@@ -347,7 +349,7 @@ function checkAchievements(){
  ACH.forEach(a=>{if(!save.ach.includes(a.id)&&a.test(ctx)){save.ach.push(a.id);persist();
   runLater(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
 function endChallenge(advance=false){
- if(over||mode!=="challenge")return;
+ if(over||mode!=="challenge"||hintOpen||settingsOpen)return;
  closeThreeStarPrompt();
  over=true;clearChallenge();preview=null;inspectedTile=null;$("previewBar").classList.remove("show");
  const state=curScore(),score=state.score,id=missionId;
@@ -385,7 +387,7 @@ function showGuide(){
  $("guideModal").classList.add("show");
  $("guideClose").onclick=()=>$("guideModal").classList.remove("show")}
 function startGame(m,id=null){
- runEpoch++;closeThreeStarPrompt();threeStarPromptSeen=false;$("endModal").classList.remove("show");
+ runEpoch++;closeSettings(false);closeHint(false);closeThreeStarPrompt();threeStarPromptSeen=false;$("endModal").classList.remove("show");
  mode=m;save.mode=m;over=false;preview=null;animalPos={};ripples=[];floaters=[];bursts=[];eventFx=null;resetScene();
  $("previewBar").classList.remove("show");
  if(m==="free"&&save.free&&[6,7,8].includes(save.free.N)&&Array.isArray(save.free.board)&&save.free.board.length===save.free.N&&save.free.board.every(r=>Array.isArray(r)&&r.length===save.free.N&&r.every(v=>v===null||TYPES.includes(v)))){N=save.free.N;board=save.free.board;ages=Array.isArray(save.free.ages)&&save.free.ages.length===N?save.free.ages:emptyBoard(N).map(r=>r.map(()=>3));
@@ -410,7 +412,7 @@ function startGame(m,id=null){
  $("menu").style.display="none";$("game").style.display="block";
  setAmbient(true);persist();renderToolbar();updateHUD();checkThreeStarPrompt()}
 function showMenu(){
- runEpoch++;closeThreeStarPrompt();
+ runEpoch++;closeSettings(false);closeHint(false);closeThreeStarPrompt();
  updateBrand();resetScene();
  if(mode==="free")saveFree();
  $("game").style.display="none";$("menu").style.display="";setAmbient(false);
@@ -424,10 +426,10 @@ function fillLang(sel){sel.innerHTML=LANGS.map(l=>`<option value="${l}">${LANGNA
  sel.value=save.lang;sel.onchange=()=>{save.lang=sel.value;persist();updateBrand();
   $("langSel").value=save.lang;$("langSelMenu").value=save.lang;
   document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
-  if($("game").style.display==="block"){const tile=preview?[preview.x,preview.y]:inspectedTile;preview=null;renderToolbar();updateHUD();if(tile)showPreview(...tile)}else showMenu()}}
+  if($("game").style.display==="block"){const keepSettings=settingsOpen,tile=preview?[preview.x,preview.y]:inspectedTile;if(keepSettings)closeSettings(false);preview=null;renderToolbar();updateHUD();if(tile)showPreview(...tile);if(keepSettings)openSettings()}else showMenu()}}
 // board click -> iso inverse
 cv.addEventListener("pointerdown",e=>{
- if(over||pausedByHost||e.button>0)return;const r=cv.getBoundingClientRect();
+ if(over||pausedByHost||hintOpen||settingsOpen||e.button>0)return;const r=cv.getBoundingClientRect();
  const px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
  const {tw,th,cx:ox,cy:oy}=iso(0,0,N);
  const dx=(px-ox)/(tw/2),dy=(py-oy)/(th/2);
@@ -437,7 +439,7 @@ cv.addEventListener("pointerdown",e=>{
  showPreview(x,y)});
 let keyboardTile=[0,0];
 cv.addEventListener("keydown",e=>{
- if(over||pausedByHost||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(e.key))return;
+ if(over||pausedByHost||hintOpen||settingsOpen||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(e.key))return;
  e.preventDefault();
  if(preview)keyboardTile=[preview.x,preview.y];
  const [x,y]=keyboardTile;
@@ -454,7 +456,7 @@ $("btnChallenge").onclick=()=>renderMissionPicker();
 $("missionClose").onclick=()=>$("missionModal").classList.remove("show");
 $("missionModal").addEventListener("click",e=>{if(e.target.id==="missionModal")e.target.classList.remove("show")});
 $("ecoToggle").onclick=()=>{ecoView=!ecoView;ecoGoals(preview?.ecoAfter||null);saveChallenge()};
-$("finishBtn").onclick=()=>{if(mode==="challenge"&&!threeStarPromptOpen&&missionClear(missionId,curScore().eco))endChallenge()};
+$("finishBtn").onclick=()=>{if(mode==="challenge"&&!threeStarPromptOpen&&!hintOpen&&!settingsOpen&&missionClear(missionId,curScore().eco))endChallenge()};
 $("threeStarKeep").onclick=continueThreeStar;
 $("threeStarNext").onclick=()=>{if(threeStarPromptOpen&&missionStars(missionId,curScore().eco)===3)endChallenge(true)};
 $("threeStarModal").addEventListener("keydown",e=>{
@@ -464,7 +466,7 @@ $("threeStarModal").addEventListener("keydown",e=>{
 $("btnFree").onclick=()=>startGame("free");
 $("homeBtn").onclick=showMenu;
 $("guideBtn").onclick=showGuide;
-$("seasonBtn").onclick=()=>{season=(season+1)%4;banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season]);updateHUD();if(mode==="free")saveFree();else saveChallenge()};
+$("seasonBtn").onclick=()=>{if(!settingsOpen)return;season=(season+1)%4;updateHUD();if(mode==="free")saveFree();else saveChallenge()};
 $("soundBtn").onclick=()=>{save.sound=!save.sound;persist();setAmbient(save.sound&&$("game").style.display==="block");updateHUD()};
 $("guideModal").addEventListener("click",e=>{if(e.target.id==="guideModal")e.target.classList.remove("show")});
 // day/night 150s cycle
@@ -476,6 +478,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()
 window.addEventListener("pagehide",pauseGame);
 window.addEventListener("pageshow",resumeGame);
 
+setupHintControls();
 fillLang($("langSel"));fillLang($("langSelMenu"));
 document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
 persist();showMenu();startRender();

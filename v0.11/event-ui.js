@@ -15,10 +15,10 @@ function eventInfo(ec,after){
  const el=$("weatherPanel"),schedule=MISSIONS[missionId]?.weather;
  el.hidden=!schedule||mode!=="challenge";if(el.hidden)return;
  const u=eventText(),i=PHASES.indexOf(ec.weather),next=schedule.find(([at])=>at>turn);
- const count=(label,n,nn)=>'<span>'+label+' <b>'+n+(nn!==undefined&&nn!==n?' → '+nn:'')+'</b></span>';
- el.className="weather-panel weather-"+ec.weather;
- el.innerHTML='<div class="weather-head"><div><small>'+u.now+'</small><strong>'+phaseLabel(ec.weather)+'</strong></div><div class="weather-next"><small>'+u.next+'</small><b>'+(next?phaseLabel(next[1])+' · '+u.until.replace('{n}',next[0]-turn):u.last)+'</b></div></div>'
- +'<p>'+u.rules[i===0&&next?PHASES.indexOf(next[1]):i]+'</p>'+(next&&i!==0&&next[0]-turn<=2?'<p class="weather-upcoming">'+u.next+' · '+u.rules[PHASES.indexOf(next[1])]+'</p>':'')
+ const count=(label,n,nn)=>n||nn?'<span>'+label+' <b>'+n+(nn!==undefined&&nn!==n?' → '+nn:'')+'</b></span>':'';
+ el.className="weather-panel weather-"+ec.weather+(next&&next[0]-turn<=1?" weather-soon":"");
+ el.innerHTML='<div class="weather-head"><div><small>'+u.now+'</small><strong>'+phaseLabel(ec.weather)+'</strong></div><div class="weather-next"><small>'+u.next+'</small><b>'+(next?phaseLabel(next[1])+' · '+u.until.replace('{n}',next[0]-turn):u.last)+'</b></div>'+hintButton(hintText().forecast,'weather')+'</div>'
+
  +(after&&after.weather!==ec.weather?'<div class="weather-forecast">'+u.preview+' · '+phaseLabel(after.weather)+'</div>':'')
  +'<div class="weather-counts">'+(ec.weather==="drought"||after?.weather==="drought"?count(u.dry,ec.dry.size,after?.dry.size):'')+(ec.weather==="rain"||after?.weather==="rain"?count(u.flood,ec.flooded.size,after?.flooded.size):'')+(ec.weather==="breeding"||after?.weather==="breeding"?count(u.ready,ec.nursery.duck.length+ec.nursery.deer.length-ec.ducklings.size-ec.fawns.size,after?after.nursery.duck.length+after.nursery.deer.length-after.ducklings.size-after.fawns.size:undefined):'')+'</div>';
 }

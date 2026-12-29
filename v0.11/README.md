@@ -1,6 +1,9 @@
-# Sproutweave 生息之島 — v0.11 dynamic ecology preview
+# Sproutweave 生息之島 — v0.11.1 dynamic ecology & interface preview
 
 The stable root remains at v0.10. All archived releases, including the v0.10 preview, are unchanged.
+
+## Interface refinement (v0.11.1)
+The island is prioritized in the responsive layout. The HUD retains score and turn progress; remaining buildable cells appear beside the find-empty control. Challenge cards show compact names and progress; the next unfinished objective prominently displays its actionable rule. All goals, ecological state, weather rules, and detailed construction impacts have contextual tap/click hints. Immediate warnings appear only when relevant. Cosmetic spring/summer/autumn/winter appearance and language now live in Settings; appearance has no effect on ecology, weather, or turn progression. Gameplay, 42 levels, original assets, and v0.11 save keys are unchanged.
 
 ## Campaign
 42 authored 6×6 levels, seven pages of six levels, and 126 possible stars. Levels 1–36 retain their rules and deterministic offer decks. Levels 37–42 introduce dynamic ecological events in the same ordered challenge campaign. Clearing level 36 unlocks level 37. Each level has one main and two bonus objectives; complete the main plus at least one bonus to pass. The three-star decision dialog, replay, free build, and automatic save remain.
@@ -21,4 +24,4 @@ The v0.11 release uses separate local-storage keys. On first launch it imports v
 levels.js defines schedules and objectives. ecology.js analyzes event-aware habitats, event-ui.js holds six localized weather interfaces, scene.js draws conditions and young wildlife. level-plans.cjs contains test-only solutions and is not loaded by the page.
 
 ## QA
-Run node logic-test.cjs. All 42 levels have verified legal three-star solutions, including 365 reference campaign actions. Tests cover 126 stars, deterministic offers, forecast/commit equivalence, reversible weather and breeding, drought record, reload, legacy migration, immutable terrain, three-star prompt behavior, six locales and free-build regression. Native Canvas render checks use the original assets. Actual mobile frame rate and balance require device playtesting.
+Run node logic-test.cjs. All 42 levels have verified legal three-star solutions, including 365 reference campaign actions. Tests cover 126 stars, deterministic offers, forecast/commit equivalence, reversible weather and breeding, drought record, reload, legacy migration, immutable terrain, three-star prompt behavior, six locales, contextual hints, compact HUD, nonmutating season settings, and free-build regression. Native Canvas render checks use the original assets. Actual mobile frame rate and balance require device playtesting.
