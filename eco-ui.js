@@ -44,36 +44,45 @@ const EXTRA_ECO={
  newRun:"Nouveau défi",abandon:"Choisir un autre thème abandonne le défi en cours.",pick:"Choisissez un défi écologique",limit:"Atteignez 3 objectifs en 24 tours. Fin anticipée possible.",locked:"Atteignez les 3 objectifs d'un thème pour débloquer",record:"Meilleurs objectifs",inspect:"Touchez une case construite pour examiner son écologie.",view:"Vue écologique",legend:"Vert : habitat · Orange : perturbation",preview:"Après construction",committed:"Changements du tour",finish:"Terminer l'île",target:"Objectifs",current:"Actuel",clear:"Défi écologique réussi !",result:"Résultats du défi",unlock:"✨ Royaume des esprits débloqué !",earned:"Badge écologique obtenu",newMission:"Choisir le prochain défi",retry:"Réessayer",all:"Objectifs atteints. Terminez ou continuez.",noChange:"Cette case ne modifie pas encore d'objectif.",arrive:"Arrivera",leave:"Partira",arrived:"Arrivé",left:"Parti",rules:"Seuls les voisins orthogonaux comptent. Les maisons perturbent les arbres et lacs adjacents, qui ne comptent plus comme calmes ou propres.",pressureReason:"Perturbé par une maison adjacente",quietReason:"Pas de maison adjacente",houseGood:"Maison verte établie",houseNeed:"Arbre et fleurs adjacents, loin du lac",flowerGood:"Fournit un habitat",flowerNeed:"Nécessite un arbre calme ou un lac propre",rockGood:"Habitat de renards établi",rockNeed:"Nécessite une forêt calme reliée",species:"Animaux",recordCount:"Thèmes réussis",again:"Défi suivant",freeHint:"La construction libre conserve les règles d'origine."
  }
 };
-const ecoText=()=>save.lang==="zh"?ECO_ZH:EXTRA_ECO[save.lang]||ECO_EN;
+const EVO_KEYS=["ancient","lotus","rareDeer","rareDuck"];
+const EVO_ICONS={ancient:"🌳",lotus:"🪷",rareDeer:"🦌",rareDuck:"🦆"};
+// Each locale supplies the complete restoration and discovery text.
+const V8={
+ zh:{names:["森林復育","濕地復育"],descs:["拆除干擾源，讓金角鹿重返森林。","恢復潔淨湖群，讓金羽水鳥重返水域。"],evo:[["古木森林","6 格相連安靜樹＋1 格相鄰潔淨湖"],["蓮花濕地","4 格相連潔淨湖＋2 格相鄰花田"],["金角鹿","6 格相連安靜樹＋2 格相鄰潔淨湖"],["金羽水鳥","5 格相連潔淨湖＋3 格相鄰花田"]],restoration:"荒島復育",classic:"生態挑戰",limit:"依主題在 16–24 回合內完成目標；達標可提前結算。",turns:"回合",demolish:"拆除 · 1 回合",removeTip:"拆掉一個物件，耗費 1 回合。預覽可確認棲地是否恢復。",findPressure:"找干擾源",removeHint:"已定位造成干擾的房屋；確認即可拆除。",atlas:"生態進化圖鑑",active:"島上已形成",discovered:"已收藏",unseen:"待發現",noEvolution:"尚未進化",lost:"將消失",gone:"已消失",emerge:"將出現",appeared:"已出現",guide:"進化須維持棲地條件；環境退化會消失，但圖鑑永久保留。每個相連區域計一次。"},
+ en:{names:["Woodland recovery","Wetland recovery"],descs:["Remove disturbances and bring the golden deer back.","Restore clean lakes and welcome golden waterbirds."],evo:[["Ancient grove","6 connected quiet trees + 1 adjacent clean lake"],["Lotus wetland","4 connected clean lakes + 2 adjacent flowers"],["Golden deer","6 connected quiet trees + 2 adjacent clean lakes"],["Golden waterbird","5 connected clean lakes + 3 adjacent flowers"]],restoration:"Island restoration",classic:"Ecology challenges",limit:"Meet the goals within 16–24 turns; finish early when ready.",turns:"turns",demolish:"Remove · 1 turn",removeTip:"Remove one object for 1 turn. Preview the habitat recovery.",findPressure:"Find disturbance",removeHint:"Disturbing house selected. Confirm to remove it.",atlas:"Evolution collection",active:"Active on island",discovered:"Discovered",unseen:"Undiscovered",noEvolution:"No evolutions yet",lost:"Will disappear",gone:"Disappeared",emerge:"Will emerge",appeared:"Appeared",guide:"Evolution lasts only while its habitat thrives; discoveries stay in your collection. Once per connected region."},
+ ja:{names:["森林の再生","湿地の再生"],descs:["影響のある建物を撤去し、黄金のシカを呼び戻す。","湖を再生し、黄金の水鳥を呼び戻す。"],evo:[["古木の森","静かな木6マス＋隣接するきれいな湖1マス"],["蓮の湿地","連続する湖4マス＋隣接する花2マス"],["黄金のシカ","静かな木6マス＋隣接するきれいな湖2マス"],["黄金の水鳥","きれいな湖5マス＋隣接する花3マス"]],restoration:"島の再生",classic:"生態チャレンジ",limit:"16〜24ターン以内に目標を達成。早期終了も可能。",turns:"ターン",demolish:"撤去・1ターン",removeTip:"1ターンで撤去。環境の変化を確認できます。",findPressure:"影響源を探す",removeHint:"影響のある家を選択しました。",atlas:"進化図鑑",active:"島の進化",discovered:"発見済み",unseen:"未発見",noEvolution:"まだ進化なし",lost:"消失予定",gone:"消失",emerge:"出現予定",appeared:"出現",guide:"進化は生息条件を満たす間のみ有効。図鑑は永久保存。連続した区域ごとに1回。"},
+ ko:{names:["숲 복원","습지 복원"],descs:["방해 요소를 없애 황금 사슴을 불러오세요.","호수를 복원해 황금 물새를 불러오세요."],evo:[["고목 숲","연결된 조용한 나무 6칸 + 인접한 깨끗한 호수 1칸"],["연꽃 습지","연결된 깨끗한 호수 4칸 + 인접 꽃 2칸"],["황금 사슴","연결된 조용한 나무 6칸 + 인접 호수 2칸"],["황금 물새","연결된 깨끗한 호수 5칸 + 인접 꽃 3칸"]],restoration:"섬 복원",classic:"생태 도전",limit:"16~24턴 안에 목표를 달성하세요. 조기 종료 가능.",turns:"턴",demolish:"제거 · 1턴",removeTip:"1턴을 사용해 제거합니다. 서식지 변화를 미리 확인하세요.",findPressure:"방해 요소 찾기",removeHint:"방해되는 집을 선택했습니다.",atlas:"진화 도감",active:"섬의 진화",discovered:"발견함",unseen:"미발견",noEvolution:"아직 진화 없음",lost:"사라질 예정",gone:"사라짐",emerge:"등장 예정",appeared:"등장",guide:"서식지가 유지되어야 진화가 지속됩니다. 도감은 영구 보존됩니다. 연결된 영역마다 한 번."},
+ es:{names:["Recuperación forestal","Recuperación del humedal"],descs:["Elimina las molestias y atrae ciervos dorados.","Restaura lagos limpios y atrae aves doradas."],evo:[["Bosque ancestral","6 árboles tranquilos conectados + 1 lago limpio adyacente"],["Humedal de lotos","4 lagos limpios conectados + 2 flores adyacentes"],["Ciervo dorado","6 árboles tranquilos conectados + 2 lagos limpios adyacentes"],["Ave acuática dorada","5 lagos limpios conectados + 3 flores adyacentes"]],restoration:"Restauración insular",classic:"Desafíos ecológicos",limit:"Cumple los objetivos en 16–24 turnos; puedes terminar antes.",turns:"turnos",demolish:"Retirar · 1 turno",removeTip:"Retira un objeto por 1 turno. Previsualiza la recuperación.",findPressure:"Buscar molestias",removeHint:"Casa seleccionada; confirma para retirarla.",atlas:"Colección de evolución",active:"Activas",discovered:"Descubierto",unseen:"Sin descubrir",noEvolution:"Aún sin evoluciones",lost:"Desaparecerá",gone:"Desapareció",emerge:"Aparecerá",appeared:"Apareció",guide:"La evolución depende del hábitat. Los descubrimientos se conservan. Una por región conectada."},
+ fr:{names:["Restauration forestière","Restauration du marais"],descs:["Éliminez les perturbations pour attirer le cerf doré.","Restaurez les lacs pour attirer les oiseaux dorés."],evo:[["Forêt ancestrale","6 arbres tranquilles reliés + 1 lac propre adjacent"],["Marais aux lotus","4 lacs propres reliés + 2 fleurs adjacentes"],["Cerf doré","6 arbres tranquilles reliés + 2 lacs propres adjacents"],["Oiseau aquatique doré","5 lacs propres reliés + 3 fleurs adjacentes"]],restoration:"Restauration de l’île",classic:"Défis écologiques",limit:"Atteignez les objectifs en 16–24 tours; fin anticipée possible.",turns:"tours",demolish:"Retirer · 1 tour",removeTip:"Retirez un objet en 1 tour. Prévisualisez la restauration.",findPressure:"Trouver les nuisances",removeHint:"Maison sélectionnée; confirmez pour la retirer.",atlas:"Collection d’évolution",active:"Actives sur l’île",discovered:"Découvert",unseen:"À découvrir",noEvolution:"Aucune évolution",lost:"Va disparaître",gone:"Disparu",emerge:"Va apparaître",appeared:"Apparu",guide:"L’évolution dépend de l’habitat, la découverte est conservée. Une par zone connectée."}
+};
+const v8Text=()=>V8[save.lang]||V8.en;
+function ecoText(){
+ const base=save.lang==="zh"?ECO_ZH:EXTRA_ECO[save.lang]||ECO_EN,v=v8Text();
+ return {...base,names:{...base.names,restoreForest:v.names[0],restoreWetland:v.names[1]},desc:{...base.desc,restoreForest:v.descs[0],restoreWetland:v.descs[1]},metrics:{...base.metrics,...terrainText().metrics,...Object.fromEntries(EVO_KEYS.map((k,i)=>[k,v.evo[i]]))},tips:{...base.tips,bulldoze:v.removeTip},limit:v.limit};
+}
+function discoveryGuide(){
+ const u=v8Text(),ec=mode==="challenge"?curScore().eco:null;
+ return '<h3>✦ '+u.atlas+' '+save.discoveries.length+'/4</h3><p>'+u.guide+'</p>'+EVO_KEYS.map((k,i)=>'<div class="discovery-row"><span class="discovery-icon">'+EVO_ICONS[k]+'</span><div><b>'+u.evo[i][0]+'</b><small>'+u.evo[i][1]+' · +'+[40,30,90,70][i]+' pt</small></div><span class="discovery-status">'+(ec?.metrics[k]?'● '+ec.metrics[k]:save.discoveries.includes(k)?'✓ '+u.discovered:u.unseen)+'</span></div>').join("");
+}
+
 
 const sig=n=>n>0?"+"+n:String(n);
-function missionUnlocked(id){return id!=="spirit"||Object.keys(MISSIONS).some(k=>k!=="spirit"&&(save.missionRecords?.[k]?.stars||0)>=3);}
-function missionTitle(id){return MISSIONS[id].icon+" "+ecoText().names[id]}
-function renderMissionPicker(replaceExisting=false){
- const u=ecoText();
- $("missionTitle").textContent=u.pick;$("missionIntro").textContent=replaceExisting?u.abandon:u.limit;$("missionClose").textContent=t().close;
- const list=$("missionList");list.innerHTML="";
- for(const id of Object.keys(MISSIONS)){
-  const entry=document.createElement("button"),locked=!missionUnlocked(id),r=save.missionRecords?.[id];
-  entry.className="mission-choice theme-"+id;entry.disabled=locked;
-  entry.innerHTML='<span class="mission-icon">'+MISSIONS[id].icon+'</span><span class="mission-choice-copy"><strong>'+u.names[id]+'</strong><small>'+u.desc[id]+'</small><span class="mission-requirements">'+MISSIONS[id].goals.map(([key,n])=>u.metrics[key][0]+" "+n).join(" · ")+'</span><span class="mission-record">'+(locked?"🔒 "+u.locked:r?("★".repeat(r.stars)+"☆".repeat(3-r.stars)+" · "+t().best+" "+r.best):"☆☆☆")+'</span></span>';
-  entry.onclick=()=>{if(locked)return;if(replaceExisting)clearChallenge();$("missionModal").classList.remove("show");startGame("challenge",id)};
-  list.appendChild(entry);
- }
- $("missionModal").classList.add("show");
-}
 function ecoGoals(after=null){
  const panel=$("missionPanel");panel.hidden=mode!=="challenge";
  $("ecoToggle").hidden=mode!=="challenge";$("finishBtn").hidden=true;
- if(mode!=="challenge"){$("ecoLegend").hidden=true;return}
- const u=ecoText(),now=curScore().eco,progress=missionProgress(missionId,now),shown=after?missionProgress(missionId,after):progress,stars=missionStars(missionId,now);
- $("missionName").textContent=missionTitle(missionId);$("missionCount").textContent=u.target+" "+stars+"/3";
+ if(mode!=="challenge"){$("ecoLegend").hidden=true;$("terrainPanel").hidden=true;return}
+ const u=ecoText(),c=campaignText(),now=curScore().eco,progress=missionProgress(missionId,now),shown=after?missionProgress(missionId,after):progress,stars=missionStars(missionId,now);
+ $("missionName").textContent=missionTitle(missionId);$("missionCount").textContent="★ "+stars+"/3";
  $("goalGrid").innerHTML=progress.map((g,i)=>{
-  const next=shown[i],diff=next.value-g.value,cls=next.done?" done":diff<0?" regress":diff>0?" improve":"";
-  return '<div class="goal'+cls+'"><span class="goal-label">'+u.metrics[g.key][0]+'</span><strong>'+g.value+(diff?' <span class="goal-change '+(diff>0?"positive":"negative")+'">→ '+next.value+'</span>':"")+'<small> / '+g.target+'</small></strong><span class="goal-track"><i style="width:'+Math.min(100,g.value/g.target*100)+'%;"></i></span><small class="goal-rule">'+u.metrics[g.key][1]+'</small></div>'
+  const next=shown[i],diff=next.value-g.value,good=g.op==="max"?diff<0:diff>0,cls=next.done?" done":diff?(good?" improve":" regress"):"";
+  return '<div class="goal'+cls+(i===0?' required':'')+'"><span class="goal-rank">'+(i===0?'◆ '+c.main:c.bonus)+'</span><span class="goal-label">'+u.metrics[g.key][0]+'</span><strong>'+g.value+(diff?' <span class="goal-change '+(good?"positive":"negative")+'">→ '+next.value+'</span>':"")+'<small> '+(g.op==="max"?"≤":"/")+' '+g.target+'</small></strong><span class="goal-track"><i style="width:'+(g.op==="max"?(g.done?100:0):Math.min(100,g.value/g.target*100))+'%;"></i></span><small class="goal-rule">'+u.metrics[g.key][1]+'</small></div>'
  }).join("");
  $("ecoSummary").innerHTML='<span>🟢 '+u.metrics.forest[0]+' '+now.metrics.forest+'</span><span>💧 '+u.metrics.water[0]+' '+now.metrics.water+'</span><span class="'+(now.metrics.pressure?"warn":"")+'">⚠ '+u.metrics.pressure[0]+' '+now.metrics.pressure+'</span>';
- $("finishBtn").hidden=over||stars<3;$("finishBtn").textContent=u.finish;
+ const v=v8Text(),active=EVO_KEYS.filter(k=>now.metrics[k]>0);
+ $("evolutionStatus").innerHTML='<span class="evolution-badges">'+(active.length?active.map(k=>'<span>'+EVO_ICONS[k]+' '+u.metrics[k][0]+' ×'+now.metrics[k]+'</span>').join(""):v.noEvolution)+'</span><button id="openAtlas" type="button">✦ '+v.atlas+' '+save.discoveries.length+'/4</button>';
+ $("openAtlas").onclick=showGuide;
+ terrainInfo(now,after);
+ $("finishBtn").hidden=over||!missionClear(missionId,now);$("finishBtn").textContent=c.finish+" · "+stars+"★";
  $("ecoToggle").textContent=(ecoView?"● ":"○ ")+u.view;$("ecoToggle").setAttribute("aria-pressed",String(ecoView));
  $("ecoLegend").hidden=!ecoView;$("ecoLegend").textContent=u.legend;
 }
@@ -97,6 +106,8 @@ function inspectEcoTile(x,y){
  }else if(type==="house")status=ec.greenHomes.has(id)?"✓ "+u.houseGood:u.houseNeed;
  else if(type==="flower")status=(ec.pollinators.has(id)||ec.shoreFlowers.has(id))?"✓ "+u.flowerGood:u.flowerNeed;
  else if(type==="rock")status=ec.foxSites.has(id)?"✓ "+u.rockGood:u.rockNeed;
+ const evol=EVO_KEYS.filter(k=>ec[k].has(id));
+ if(evol.length)status+=" · ✦ "+evol.map(k=>u.metrics[k][0]).join(" · ");
  $("ecoNote").hidden=false;$("ecoNote").innerHTML="<strong>"+ICON[type]+" "+t().types[type]+"</strong><span>"+status+"</span><small>"+u.tips[type]+"</small>";
 }
 function renderEcoPreview(type,before,after,impact,committed=false){
@@ -105,15 +116,8 @@ function renderEcoPreview(type,before,after,impact,committed=false){
   const d=impact.delta[k],good=k==="pressure"?d<0:d>0;
   return '<span class="impact-chip '+(good?"positive":"negative")+'">'+u.metrics[k][0]+' '+sig(d)+'</span>';
  }).join("");
+ const evoChange=EVO_KEYS.filter(k=>impact.delta[k]).map(k=>'<span class="impact-chip '+(impact.delta[k]>0?"positive":"negative")+'">'+(impact.delta[k]>0?(committed?v8Text().appeared:v8Text().emerge):(committed?v8Text().gone:v8Text().lost))+' '+u.metrics[k][0]+'</span>').join("");
  const animalChange=[...impact.gained.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)).map(k=>'<span class="impact-chip positive">'+(committed?u.arrived:u.arrive)+' '+t().combo[k]+'</span>'),...impact.lost.filter(k=>COMBOS.some(c=>c.id===k&&c.animal)).map(k=>'<span class="impact-chip negative">'+(committed?u.left:u.leave)+' '+t().combo[k]+'</span>')].join("");
- $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+(committed?u.committed:u.preview)+'</strong><div class="impact-chips">'+(visible+animalChange||'<span>'+u.noChange+'</span>')+'</div><small>'+u.tips[type]+'</small>';
+ $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+(committed?u.committed:type==="bulldoze"?({zh:"拆除後",en:"After removal",ja:"撤去後",ko:"철거 후",es:"Después de retirar",fr:"Après le retrait"}[save.lang]||"After removal"):u.preview)+'</strong><div class="impact-chips">'+(visible+animalChange+evoChange||'<span>'+u.noChange+'</span>')+'</div><small>'+u.tips[type]+'</small>';
  ecoGoals(committed?null:after);
-}
-function missionResults(id,ec,score){
- const u=ecoText(),stars=missionStars(id,ec),beforeUnlocked=missionUnlocked("spirit"),prior=save.missionRecords[id]||{stars:0,best:0,runs:0};
- const firstClear=stars===3&&prior.stars<3;
- save.missionRecords[id]={stars:Math.max(stars,prior.stars),best:Math.max(score,prior.best),runs:prior.runs+1};
- const newlyUnlocked=!beforeUnlocked&&missionUnlocked("spirit");
- const goals=missionProgress(id,ec);
- return '<div class="result-heading"><h2>'+ (stars===3?u.clear:u.result)+'</h2><p>'+missionTitle(id)+'</p></div><div class="result-stars">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</div><div class="result-score">'+score+' <small>'+t().score+'</small></div><div class="result-goals">'+goals.map(g=>'<div class="row"><span>'+(g.done?"✓ ":"○ ")+u.metrics[g.key][0]+'</span><b>'+g.value+'/'+g.target+'</b></div>').join("")+'</div>'+(firstClear?'<div class="reward">'+MISSIONS[id].icon+' '+u.earned+'</div>':"")+(newlyUnlocked?'<div class="reward">'+u.unlock+'</div>':"")+'<div class="result-actions"><button id="againBtn">'+u.newMission+'</button><button id="retryBtn" class="ghost">'+u.retry+'</button><button class="ghost" id="endHomeBtn">'+t().home+'</button></div>';
 }

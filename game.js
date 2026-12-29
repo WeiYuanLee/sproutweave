@@ -48,18 +48,21 @@ const ACH=[
  {id:"quest3",icon:"👑",zh:"任務全清",en:"All Quests",test:s=>s.questsDone>=3},
  {id:"gradeS",icon:"💎",zh:"S 級島嶼",en:"S-Rank Island",test:s=>s.bestGrade==="S"}];
 // ---------- save ----------
-let save={best:0,bestGrade:"",lang:"zh",sound:true,mode:"challenge",disc:[],ach:[],animals:[],placed:0,maxN:6,questsDone:0,free:null,questDay:"",questProg:{},questClaimed:[],missionRecords:{}};
-const SAVE_KEY="sproutweave-save-v07";
+let save={best:0,bestGrade:"",lang:"zh",sound:true,mode:"challenge",disc:[],ach:[],animals:[],placed:0,maxN:6,questsDone:0,free:null,questDay:"",questProg:{},questClaimed:[],missionRecords:{},discoveries:[]};
+const SAVE_KEY="sproutweave-save-v10",CHALLENGE_KEY="sproutweave-challenge-v10";
 try{
  const raw=localStorage.getItem(SAVE_KEY);
  if(raw)Object.assign(save,JSON.parse(raw));
- else {const old=JSON.parse(localStorage.getItem("sproutweave-save")||"{}");for(const k of ["lang","sound","free"])if(old[k]!==undefined)save[k]=old[k]}
+ else {const v09=localStorage.getItem("sproutweave-save-v09");const latest=v09||localStorage.getItem("sproutweave-save-v08")||localStorage.getItem("sproutweave-save-v07");const old=JSON.parse(latest||localStorage.getItem("sproutweave-save")||"{}");for(const k of (latest?["lang","sound","free","missionRecords","disc","animals","ach","placed","maxN","questDay","questProg","questClaimed","questsDone","best","bestGrade","discoveries"]:["lang","sound","free"]))if(old[k]!==undefined)save[k]=old[k];
+  if(v09&&!localStorage.getItem(CHALLENGE_KEY)){const run=localStorage.getItem("sproutweave-challenge-v09");if(run)localStorage.setItem(CHALLENGE_KEY,run)}
+ }
 }catch(e){}
 if(!save.missionRecords||typeof save.missionRecords!=="object")save.missionRecords={};
+if(!Array.isArray(save.discoveries))save.discoveries=[];
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 const t=()=>L[save.lang]||L.zh;
 // Separate key so the legacy version cannot erase in-progress challenges.
-const CHALLENGE_KEY="sproutweave-challenge-v07";
+
 const HELP={
  zh:{find:"找空格",resume:"繼續挑戰",hint:"已定位空格，點擊「確認放置」即可建造。"},
  en:{find:"Find empty tile",resume:"Resume challenge",hint:"Empty tile selected. Press Place to build."},
@@ -74,7 +77,7 @@ function readChallenge(){
   const v=JSON.parse(localStorage.getItem(CHALLENGE_KEY)||"null");
   if(!v||v.N!==6||!Object.hasOwn(MISSIONS,v.missionId)||!Array.isArray(v.board)||v.board.length!==v.N||
    !v.board.every(r=>Array.isArray(r)&&r.length===v.N&&r.every(c=>c===null||TYPES.includes(c)))||
-   v.board.flat().filter(Boolean).length>=RUN_LIMIT||!Array.isArray(v.choices)||v.choices.length!==3||
+   !levelBoardValid(v.missionId,v.board)||!Number.isInteger(v.turn)||v.turn<0||v.turn>=missionLimit(v.missionId)||(!canRemove(v.missionId)&&v.board.flat().filter(Boolean).length!==v.turn+missionSeed(v.missionId).flat().filter(Boolean).length)||!Array.isArray(v.choices)||v.choices.length!==3||
    new Set(v.choices).size!==3||!v.choices.every(c=>TYPES.includes(c))||!Number.isFinite(v.bonusScore)||
    v.bonusScore<0||![0,1,2,3].includes(v.season))return null;
   return v;
@@ -82,14 +85,16 @@ function readChallenge(){
 }
 function saveChallenge(){
  if(mode!=="challenge"||over)return;
- try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify({missionId,N,board,ages,bonusScore,season,choices,selTool,actions,ecoView}))}catch(e){}
+ try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify({missionId,N,board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView,threeStarPromptSeen}))}catch(e){}
 }
 function clearChallenge(){try{localStorage.removeItem(CHALLENGE_KEY)}catch(e){}}
 
 // ---------- state ----------
 let mode="challenge",N=6,board=emptyBoard(6),ages=emptyBoard(6).map(r=>r.map(()=>0)),bonusScore=0,turn=0,actions=0,season=0,choices=[],selTool=null,preview=null,over=false;
 let ripples=[],particles=[],floaters=[],eventFx=null,animalPos={};
-let missionId="forest",ecoView=true,inspectedTile=null;
+let missionId=LEVEL_IDS[0],ecoView=true,inspectedTile=null;
+let threeStarPromptSeen=false,threeStarPromptOpen=false,runEpoch=0;
+function runLater(fn,delay){const epoch=runEpoch;return setTimeout(()=>{if(epoch===runEpoch)fn()},delay)}
 const key=(x,y)=>x+","+y;
 function emptyBoard(n){return Array.from({length:n},()=>Array(n).fill(null))}
 function neighbors(x,y,n){const r=[];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const a=x+d[0],b=y+d[1];if(a>=0&&b>=0&&a<n&&b<n)r.push([a,b])});return r}
@@ -114,9 +119,9 @@ function scoreOf(b,n,bonus,ec=null){
  let s=bonus||0;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=b[y][x];if(!c)continue;s+=BASE[c];
   [[1,0],[0,1]].forEach(d=>{const a=x+d[0],e=y+d[1];if(a<n&&e<n&&b[e][a]){const k=[c,b[e][a]].sort().join("|");s+=PAIR[k]||0}})}
- const eco=mode==="challenge"?(ec||ecoAnalyze(b,n)):null;
+ const eco=mode==="challenge"?(ec||ecoAnalyze(b,n,missionId)):null;
  const has=eco?eco.has:combosOn(b,n);COMBOS.forEach(c=>{if(has[c.id])s+=c.pts});
- if(eco)s-=eco.metrics.pressure*12;
+ if(eco)s+=eco.metrics.ancient*40+eco.metrics.lotus*30+eco.metrics.rareDeer*90+eco.metrics.rareDuck*70-eco.metrics.pressure*12;
  return{score:Math.max(0,s),has,eco}}
 function curScore(){
  if(scoreRevision!==boardRevision){scoreCache=scoreOf(board,N,0);scoreRevision=boardRevision;}
@@ -140,11 +145,11 @@ const QUESTPOOL=[
 function dailyQuests(){const r=seedRand(todayStr());const pool=[...QUESTPOOL];const out=[];
  while(out.length<3){out.push(pool.splice(Math.floor(r()*pool.length),1)[0])}return out}
 function ensureQuestDay(){if(save.questDay!==todayStr()){save.questDay=todayStr();save.questProg={};save.questClaimed=[];persist()}}
-function questBump(id,amt){ensureQuestDay();save.questProg[id]=(save.questProg[id]||0)+amt;
+function questBump(id,amt){if(mode!=="free")return;ensureQuestDay();save.questProg[id]=(save.questProg[id]||0)+amt;
  dailyQuests().forEach(q=>{if(q.id===id&&save.questProg[id]>=q.goal&&!save.questClaimed.includes(id)){
   save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner("🎯 "+t().questDone+" +30");sfx("quest")}});
  persist();updateHUD()}
-function questSet(id,val){ensureQuestDay();if(val>(save.questProg[id]||0)){save.questProg[id]=val;
+function questSet(id,val){if(mode!=="free")return;ensureQuestDay();if(val>(save.questProg[id]||0)){save.questProg[id]=val;
  dailyQuests().forEach(q=>{if(q.id===id&&val>=q.goal&&!save.questClaimed.includes(id)){
   save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner("🎯 "+t().questDone+" +30");sfx("quest")}});
  persist();updateHUD()}}
@@ -190,19 +195,36 @@ const cv=$("board");
 let bursts=[],hearts=[],smokes=[],trails=[],animalState={};
 let boardRevision=0,scoreRevision=-1,scoreCache=null;
 let emptyRevision=-1,emptyCache=[],locatedTile=null;
+function tileMutable(x,y){return mode!=="challenge"||terrainAt(missionId,x,y)==="."}
 function emptyTiles(){
- if(emptyRevision!==boardRevision){emptyCache=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!board[y][x])emptyCache.push([x,y]);emptyRevision=boardRevision}
+ if(emptyRevision!==boardRevision){emptyCache=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!board[y][x]&&tileMutable(x,y))emptyCache.push([x,y]);emptyRevision=boardRevision}
  return emptyCache;
 }
 function invalidateBoard(){boardRevision++;scoreRevision=-1;locatedTile=null;inspectedTile=null;}
+function removableTiles(){
+ const ec=curScore().eco;if(!ec)return [];
+ const candidates=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(board[y][x]==="house"&&tileMutable(x,y)){
+  const affected=neighbors(x,y,N).filter(([a,b])=>ec.pressure.has(key(a,b)));
+  if(affected.length){const immediate=affected.filter(([a,b])=>neighbors(a,b,N).filter(([u,v])=>board[v][u]==="house").length===1).length;candidates.push({tile:[x,y],immediate,affected:affected.length})}
+ }
+ // Prioritize houses whose removal immediately restores the most habitat.
+ return candidates.sort((a,b)=>b.immediate-a.immediate||b.affected-a.affected).map(c=>c.tile);
+}
+function updateFinder(){
+ const finder=$("emptyBtn"),removing=mode==="challenge"&&selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();
+ finder.hidden=mode!=="challenge"||tiles.length===0||over;
+ finder.textContent="⌖ "+(removing?v8Text().findPressure:help().find)+" · "+tiles.length;
+ finder.disabled=tiles.length===0||over;
+}
 function findEmpty(){
  if(mode!=="challenge"||over||pausedByHost)return;
- const tiles=emptyTiles();if(!tiles.length)return;
+ const removing=selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();if(!tiles.length)return;
  const i=locatedTile?tiles.findIndex(([x,y])=>x===locatedTile[0]&&y===locatedTile[1]):-1;
  locatedTile=tiles[(i+1)%tiles.length];
  if(!selectedType())selTool=0;
  showPreview(...locatedTile);
- $("buildHint").textContent=help().hint;
+ $("buildHint").textContent=removing?v8Text().removeHint:help().hint;
 }
 function drawChoices(){
  const bag=[...TYPES];
@@ -220,11 +242,8 @@ function updateHUD(){
  const{score}=curScore(),lv=levelOf(score),thr=[0,200,450,750,1100,1100];
  $("scorePill").textContent="🌿 "+t().score+" "+score;
  const empty=emptyTiles().length;
- const finder=$("emptyBtn");
- finder.hidden=mode!=="challenge"||empty===0||over;
- finder.textContent="⌖ "+help().find+" · "+empty;
- finder.disabled=empty===0||over;
- $("turnPill").textContent=mode==="challenge"?("⏳ "+t().turn+" "+turn+"/"+RUN_LIMIT):("🎨 "+t().free);
+ updateFinder();
+ $("turnPill").textContent=mode==="challenge"?("⏳ "+t().turn+" "+turn+"/"+missionLimit(missionId)):("🎨 "+t().free);
  ensureQuestDay();const done=dailyQuests().filter(q=>save.questClaimed.includes(q.id)).length;
  $("questPill").hidden=mode==="challenge";$("questPill").textContent="🎯 "+done+"/3";
  $("seasonBtn").textContent=["🌸","☀️","🍂","❄️"][season];
@@ -241,20 +260,21 @@ function renderToolbar(){
  $("buildHint").textContent=instructions[save.lang]||instructions.en;
  const bar=$("toolbar");bar.innerHTML="";
  resetEcoFeedback();
- const tools=mode==="challenge"?choices:[...TYPES,"bulldoze"];
+ const tools=mode==="challenge"?(canRemove(missionId)?[...choices,"bulldoze"]:choices):[...TYPES,"bulldoze"];
  tools.forEach((type,i)=>{const b=document.createElement("button");
   const role={tree:"forest",lake:"water",flower:"pollinator",house:"homes",rock:"fox"};
-  const toolSub=mode==="challenge"?(type==="house"?"⚠ ":"")+ecoText().metrics[role[type]][0]:type==="bulldoze"?"":BASE[type]+" pt";
+  const toolSub=mode==="challenge"?(type==="bulldoze"?v8Text().demolish:(type==="house"?"⚠ ":"")+ecoText().metrics[role[type]][0]):type==="bulldoze"?"":BASE[type]+" pt";
   b.className="tool"+(selTool===type&&mode==="free"||mode==="challenge"&&selTool===i?" sel":"");
   b.setAttribute("aria-pressed",b.classList.contains("sel"));b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div><div class="pt">${toolSub}</div>`;
-  b.onclick=()=>{const tile=preview?[preview.x,preview.y]:locatedTile;selTool=mode==="challenge"?i:type;preview=null;inspectedTile=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});resetEcoFeedback();
-   if(mode==="challenge"){saveChallenge();if(tile&&!board[tile[1]][tile[0]])showPreview(...tile)}};
+  b.onclick=()=>{const tile=preview?[preview.x,preview.y]:locatedTile;selTool=mode==="challenge"?i:type;preview=null;inspectedTile=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});resetEcoFeedback();updateFinder();
+   if(mode==="challenge"){saveChallenge();if(tile&&(type==="bulldoze"?!!board[tile[1]][tile[0]]:!board[tile[1]][tile[0]]))showPreview(...tile)}};
   bar.appendChild(b)})}
-function selectedType(){return mode==="challenge"?choices[selTool]:selTool}
+function selectedType(){return mode==="challenge"?(canRemove(missionId)&&selTool===3?"bulldoze":choices[selTool]):selTool}
 function showPreview(x,y){
- if(over||pausedByHost||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
+ if(over||pausedByHost||threeStarPromptOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
  const type=selectedType();if(!type)return;
- if(mode==="challenge"&&board[y][x]){inspectEcoTile(x,y);return}
+ if(mode==="challenge"&&!tileMutable(x,y)){inspectTerrainTile(x,y);return}
+ if(mode==="challenge"&&board[y][x]&&type!=="bulldoze"){inspectEcoTile(x,y);return}
  if(mode==="free"&&type!=="bulldoze"&&board[y][x]===type)return;
  if(type==="bulldoze"&&!board[y][x])return;
  const before=curScore();
@@ -268,11 +288,12 @@ function showPreview(x,y){
  $("pvDelta").textContent=(delta>=0?"+":"")+delta;$("pvDelta").classList.toggle("negative",delta<0);
  $("pvText").textContent=(type==="bulldoze"?t().remove:ICON[type]+" "+t().types[type])+
   (trig.length?(" · "+t().will+" "+trig.map(c=>t().combo[c.id]).join("、")):"");
- $("confirmBtn").textContent="✔ "+t().confirm;$("cancelBtn").textContent=t().cancel;
+ $("confirmBtn").textContent="✔ "+(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
  $("previewBar").classList.add("show");if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
 function confirmPlace(){
- if(!preview||over||pausedByHost)return;const{x,y,type,delta,trig,impact}=preview;
- if(mode==="challenge"&&board[y][x])return;
+ if(!preview||over||pausedByHost||threeStarPromptOpen)return;const{x,y,type,delta,trig,impact}=preview;
+ if(mode==="challenge"&&(!tileMutable(x,y)||board[y][x]&&!(canRemove(missionId)&&type==="bulldoze")||type==="bulldoze"&&!canRemove(missionId)))return;
+ if(type==="bulldoze"&&!board[y][x])return;
  const replacing=board[y][x]&&type!=="bulldoze";
  board[y][x]=type==="bulldoze"?null:type;ages[y][x]=1;invalidateBoard();markPlaced(x,y,type);
  preview=null;$("previewBar").classList.remove("show");
@@ -288,11 +309,12 @@ function confirmPlace(){
  sfx(type==="bulldoze"?"remove":type);
  if(type!=="bulldoze"){questBump({tree:"trees",flower:"flowers",lake:"lakes",house:"houses",rock:"rocks"}[type],1);questBump("place12",1)}
  // combos discovered
- const has=curScore().has;let newCombo=0;
+ const state=curScore(),has=state.has;let newCombo=0;
+ if(state.eco){const newFinds=EVO_KEYS.filter(k=>state.eco.metrics[k]>0&&!save.discoveries.includes(k));if(newFinds.length){save.discoveries.push(...newFinds);banner("✦ "+newFinds.map(k=>ecoText().metrics[k][0]).join(" · "));}}
  COMBOS.forEach(c=>{if(has[c.id]&&!save.disc.includes(c.id)){save.disc.push(c.id);newCombo++;
   if(c.animal&&!save.animals.includes(c.id))save.animals.push(c.id)}});
- if(trig.length){setTimeout(()=>{banner(trig.map(id=>(COMBOS.find(c=>c.id===id).animal||"🌿")+" "+t().combo[id]).join("  "));sfx("combo");
-   trig.forEach(id=>{if(["duck","fox","spirit","deer"].includes(id))setTimeout(()=>sfx(id),260)})},420)}
+ if(trig.length){runLater(()=>{banner(trig.map(id=>(COMBOS.find(c=>c.id===id).animal||"🌿")+" "+t().combo[id]).join("  "));sfx("combo");
+   trig.forEach(id=>{if(["duck","fox","spirit","deer"].includes(id))runLater(()=>sfx(id),260)})},420)}
  if(newCombo)questBump("combo2",newCombo);
  questSet("score400",curScore().score);
  // season every 12 actions
@@ -304,12 +326,13 @@ function confirmPlace(){
  if(mode==="free"&&!over&&Math.random()<.09){const kinds=["meteor","rainbow","harvest"];
   const kind=kinds[Math.floor(Math.random()*3)];const pts=kind==="harvest"?50:40;
   bonusScore+=pts;eventFx={kind,t0:Date.now()};
-  setTimeout(()=>{banner(t().event[kind]+" +"+pts);sfx("event")},trig.length?1500:500)}
- if(mode==="challenge"){choices=missionOffers(missionId,turn);selTool=0;
-  if(turn>=RUN_LIMIT||board.flat().every(c=>c))return endChallenge();saveChallenge()}
+  runLater(()=>{banner(t().event[kind]+" +"+pts);sfx("event")},trig.length?1500:500)}
+ if(mode==="challenge"){choices=missionOffers(missionId,turn);selTool=canRemove(missionId)&&type==="bulldoze"&&removableTiles().length?3:0;
+  if(turn>=missionLimit(missionId)||(!canRemove(missionId)&&!emptyTiles().length))return endChallenge();saveChallenge()}
  else saveFree();
  persist();renderToolbar();updateHUD();
- if(impact&&mode==="challenge")renderEcoPreview(type,null,curScore().eco,impact,true)}
+ if(impact&&mode==="challenge")renderEcoPreview(type,null,curScore().eco,impact,true);
+ checkThreeStarPrompt()}
 function expand(n){const nb=emptyBoard(n),na=emptyBoard(n).map(r=>r.map(()=>0));
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){nb[y][x]=board[y][x];na[y][x]=ages[y][x]}
  board=nb;ages=na;N=n;invalidateBoard();markExpansion();save.maxN=Math.max(save.maxN,n);animalPos={};
@@ -319,16 +342,20 @@ function checkAchievements(){
  const ctx={placed:save.placed,disc:new Set(save.disc),best:save.best,maxN:save.maxN,
   questsDone:save.questsDone,bestGrade:save.bestGrade};
  ACH.forEach(a=>{if(!save.ach.includes(a.id)&&a.test(ctx)){save.ach.push(a.id);persist();
-  setTimeout(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
-function endChallenge(){
+  runLater(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
+function endChallenge(advance=false){
  if(over||mode!=="challenge")return;
+ closeThreeStarPrompt();
  over=true;clearChallenge();preview=null;inspectedTile=null;$("previewBar").classList.remove("show");
  const state=curScore(),score=state.score,id=missionId;
  $("endCard").innerHTML=missionResults(id,state.eco,score);
  save.best=Math.max(save.best,score);
  if(missionStars(id,state.eco)===3)save.bestGrade="S";
  persist();updateHUD();
+ const next=nextMission(id);
+ if(advance&&next&&missionClear(id,state.eco)){startGame("challenge",next);if(!threeStarPromptOpen)$("board").focus?.();return}
  $("endModal").classList.add("show");
+ if(missionClear(id,state.eco)&&next)$("nextBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",next)};
  $("againBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu();renderMissionPicker()};
  $("retryBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",id)};
  $("endHomeBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu()}
@@ -348,43 +375,46 @@ function showGuide(){
  const questRows=dailyQuests().map(q=>{const p=Math.min(save.questProg[q.id]||0,q.goal);
   return`<div class="row"><span>${q.icon} ${save.lang==="zh"?q.zh:q.en}</span><b>${p}/${q.goal}${save.questClaimed.includes(q.id)?" ✔":""}</b></div>
   <div class="qbar"><i style="width:${p/q.goal*100}%"></i></div>`}).join("");
- $("guideCard").innerHTML=`<h2>📖 ${t().guide}</h2>${mode==="challenge"?("<p>"+ecoText().rules+"</p>"):""}<h3>${t().combos}</h3>${comboRows}
-  <h3>${t().animals}</h3>${animalRows}<h3>${t().daily}</h3>${questRows}
+ $("guideCard").innerHTML=`<h2>📖 ${t().guide}</h2>${mode==="challenge"?("<p>"+ecoText().rules+"</p>"+(MISSIONS[missionId].land?"<p>"+terrainText().guide+"</p>":"")):""}<h3>${t().combos}</h3>${comboRows}
+  <h3>${t().animals}</h3>${animalRows}${discoveryGuide()}${mode==="free"?("<h3>"+t().daily+"</h3>"+questRows):""}
   <h3>${t().ach} ${save.ach.length}/12</h3>${achRows}
   <div style="text-align:center"><button id="guideClose">${t().close}</button></div>`;
  $("guideModal").classList.add("show");
  $("guideClose").onclick=()=>$("guideModal").classList.remove("show")}
 function startGame(m,id=null){
+ runEpoch++;closeThreeStarPrompt();threeStarPromptSeen=false;$("endModal").classList.remove("show");
  mode=m;save.mode=m;over=false;preview=null;animalPos={};ripples=[];floaters=[];bursts=[];eventFx=null;resetScene();
  $("previewBar").classList.remove("show");
  if(m==="free"&&save.free&&[6,7,8].includes(save.free.N)&&Array.isArray(save.free.board)&&save.free.board.length===save.free.N&&save.free.board.every(r=>Array.isArray(r)&&r.length===save.free.N&&r.every(v=>v===null||TYPES.includes(v)))){N=save.free.N;board=save.free.board;ages=Array.isArray(save.free.ages)&&save.free.ages.length===N?save.free.ages:emptyBoard(N).map(r=>r.map(()=>3));
   bonusScore=save.free.bonusScore||0;season=save.free.season||0;selTool="tree"}
  else{N=6;board=emptyBoard(6);ages=emptyBoard(6).map(r=>r.map(()=>0));bonusScore=0;season=0;
   selTool=m==="challenge"?0:"tree"}
- const resumed=m==="challenge"?readChallenge():null;
- if(m==="challenge"){missionId=resumed?.missionId||(Object.hasOwn(MISSIONS,id)&&missionUnlocked(id)?id:"forest");ecoView=resumed?.ecoView!==false;}
+ const pending=m==="challenge"?readChallenge():null;
+ const resumed=pending&&(!id||pending.missionId===id)?pending:null;
+ if(m==="challenge"){missionId=resumed?.missionId||(Object.hasOwn(MISSIONS,id)&&missionUnlocked(id)?id:campaignProgress().next);ecoView=resumed?.ecoView!==false;threeStarPromptSeen=resumed?.threeStarPromptSeen===true;}
+ if(m==="challenge"&&!resumed){board=missionSeed(missionId);ages=board.map(r=>r.map(c=>c?3:0))}
  if(resumed){
   N=resumed.N;board=resumed.board;
   ages=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>Number.isFinite(resumed.ages?.[y]?.[x])?resumed.ages[y][x]:3));
   bonusScore=resumed.bonusScore;season=resumed.season;
  }
- invalidateBoard();turn=board.flat().filter(c=>c).length;actions=turn;
+ invalidateBoard();turn=m==="challenge"?(resumed?.turn||0):board.flat().filter(c=>c).length;actions=turn;
  choices=resumed?resumed.choices:mode==="challenge"?missionOffers(missionId,turn):drawChoices();
- if(resumed)selTool=[0,1,2].includes(resumed.selTool)?resumed.selTool:0;
+ if(resumed)selTool=[0,1,2,...(canRemove(missionId)?[3]:[])].includes(resumed.selTool)?resumed.selTool:0;
  keyboardTile=[0,0];
  if(m==="challenge")saveChallenge();
  $("menu").style.display="none";$("game").style.display="block";
- setAmbient(true);persist();renderToolbar();updateHUD()}
+ setAmbient(true);persist();renderToolbar();updateHUD();checkThreeStarPrompt()}
 function showMenu(){
+ runEpoch++;closeThreeStarPrompt();
  updateBrand();resetScene();
  if(mode==="free")saveFree();
  $("game").style.display="none";$("menu").style.display="";setAmbient(false);
- $("btnChallenge").textContent=readChallenge()?"🏝️ "+help().resume:t().challenge;$("btnFree").textContent=t().free;
+ const c=campaignText(),p=campaignProgress(),active=readChallenge();
+ $("btnChallenge").textContent=t().challenge;$("btnFree").textContent=t().free;
  ensureQuestDay();
- const qs=dailyQuests().map(q=>q.icon+" "+(save.lang==="zh"?q.zh:q.en)).join("　");
- const cleared=Object.keys(MISSIONS).filter(k=>(save.missionRecords[k]?.stars||0)>=3).length;
- $("menuMeta").innerHTML=`🏅 ${ecoText().recordCount} <b>${cleared}/4</b><br>${ecoText().limit}${readChallenge()?'<br><button id="newRunBtn">'+ecoText().newRun+'</button>':""}`;
- if(readChallenge())$("newRunBtn").onclick=()=>renderMissionPicker(true);
+ $("menuMeta").innerHTML='<div class="menu-campaign"><span>🏅 '+c.cleared+' <b>'+p.cleared+'/'+LEVEL_IDS.length+'</b></span><span>★ '+c.stars+' <b>'+p.stars+'/'+LEVEL_IDS.length*3+'</b></span><span>✦ '+v8Text().atlas+' <b>'+save.discoveries.length+'/4</b></span></div><div class="menu-progress"><i style="width:'+p.cleared/LEVEL_IDS.length*100+'%"></i></div>'+(active?'<button id="resumeRunBtn">'+c.resume+' · '+levelNumber(active.missionId)+'</button>':p.cleared===LEVEL_IDS.length?c.complete:c.current+' · '+levelNumber(p.next)+' '+levelName(p.next));
+ if(active)$("resumeRunBtn").onclick=()=>startGame("challenge",active.missionId);
  drawPreviewIsland()}
 function fillLang(sel){sel.innerHTML=LANGS.map(l=>`<option value="${l}">${LANGNAME[l]}</option>`).join("");
  sel.value=save.lang;sel.onchange=()=>{save.lang=sel.value;persist();updateBrand();
@@ -416,11 +446,17 @@ cv.addEventListener("keydown",e=>{
 $("emptyBtn").onclick=findEmpty;
 $("confirmBtn").onclick=confirmPlace;
 $("cancelBtn").onclick=()=>{preview=null;inspectedTile=null;locatedTile=null;$("previewBar").classList.remove("show");resetEcoFeedback()};
-$("btnChallenge").onclick=()=>readChallenge()?startGame("challenge"):renderMissionPicker();
+$("btnChallenge").onclick=()=>renderMissionPicker();
 $("missionClose").onclick=()=>$("missionModal").classList.remove("show");
 $("missionModal").addEventListener("click",e=>{if(e.target.id==="missionModal")e.target.classList.remove("show")});
 $("ecoToggle").onclick=()=>{ecoView=!ecoView;ecoGoals(preview?.ecoAfter||null);saveChallenge()};
-$("finishBtn").onclick=()=>{if(mode==="challenge"&&missionStars(missionId,curScore().eco)===3)endChallenge()};
+$("finishBtn").onclick=()=>{if(mode==="challenge"&&!threeStarPromptOpen&&missionClear(missionId,curScore().eco))endChallenge()};
+$("threeStarKeep").onclick=continueThreeStar;
+$("threeStarNext").onclick=()=>{if(threeStarPromptOpen&&missionStars(missionId,curScore().eco)===3)endChallenge(true)};
+$("threeStarModal").addEventListener("keydown",e=>{
+ if(e.key==="Escape"){e.preventDefault();continueThreeStar()}
+ if(e.key==="Tab"){e.preventDefault();const next=$("threeStarNext"),keep=$("threeStarKeep");(document.activeElement===next?keep:next).focus?.()}
+});
 $("btnFree").onclick=()=>startGame("free");
 $("homeBtn").onclick=showMenu;
 $("guideBtn").onclick=showGuide;
@@ -438,4 +474,4 @@ window.addEventListener("pageshow",resumeGame);
 
 fillLang($("langSel"));fillLang($("langSelMenu"));
 document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
-showMenu();startRender();
+persist();showMenu();startRender();

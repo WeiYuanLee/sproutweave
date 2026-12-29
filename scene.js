@@ -52,7 +52,24 @@ function drawBackground(c,p){
  }
 }
 function grassBlade(c,x,y,s,col){c.strokeStyle=col;c.lineWidth=.9*s;c.lineCap="round";c.beginPath();c.moveTo(x,y+2*s);c.quadraticCurveTo(x-2*s,y-3*s,x-4*s,y-5*s);c.moveTo(x,y+2*s);c.quadraticCurveTo(x+1*s,y-5*s,x+3*s,y-7*s);c.stroke()}
-function terrain(c,b,n,ss,stage,hero=false,eco=null){
+// Geographical obstacles are baked into the already cached terrain canvas.
+function drawLandTile(c,q,kind){
+ const {cx,cy,tw,th}=q;
+ if(kind==="~"){
+  const g=c.createLinearGradient(cx,cy-th/2,cx,cy+th/2);g.addColorStop(0,"#b7e2cf");g.addColorStop(1,"#4c9fa7");
+  diamond(c,cx,cy,tw,th,g,"#538c99",1.4);
+  c.save();diamondPath(c,cx,cy,tw,th);c.clip();
+  for(let i=0;i<3;i++){const yy=cy+(i-1)*th*.22;c.strokeStyle="#e0f5e0aa";c.lineWidth=2;c.beginPath();c.moveTo(cx-tw*.32,yy);c.quadraticCurveTo(cx-tw*.05,yy-5,cx+tw*.32,yy);c.stroke()}
+  c.restore();
+ }else{
+  const g=c.createLinearGradient(cx,cy-th/2,cx,cy+th/2);g.addColorStop(0,"#a5ad9d");g.addColorStop(1,"#747e70");
+  diamond(c,cx,cy,tw,th,g,"#66715f",1.4);
+  ellipse(c,cx,cy+th*.09,tw*.38,th*.28,"#4e5e4960");
+  // Existing original rock sprite forms a low ridge; cached together with ground.
+  sprite(c,"rock",cx,cy+th*.16,tw*.86,tw*.68,1);
+ }
+}
+function terrain(c,b,n,ss,stage,hero=false,eco=null,land=null){
  const p=palettes[ss];drawBackground(c,p);
  const T=iso(0,0,n),R=iso(n-1,0,n),B=iso(n-1,n-1,n),L=iso(0,n-1,n);
  const points=[[T.cx,T.cy-T.th/2],[R.cx+R.tw/2,R.cy],[B.cx,B.cy+B.th/2],[L.cx-L.tw/2,L.cy]];
@@ -74,6 +91,7 @@ function terrain(c,b,n,ss,stage,hero=false,eco=null){
  for(let sum=0;sum<2*n-1;sum++)for(let x=0;x<n;x++){
   const y=sum-x;if(y<0||y>=n)continue;
   const q=iso(x,y,n),{cx,cy,tw,th}=q,type=b[y][x];
+  const kind=land?.[y]?.[x];if(kind==="#"||kind==="~"){drawLandTile(c,q,kind);continue}
   const nearby=neighbors(x,y,n).filter(([u,v])=>b[v][u]&&b[v][u]!=="rock"&&b[v][u]!=="house").length;
   const living=type||nearby>0||stage>0||hero;
   const base=living?p.grass[(x+y+Math.floor(seed(x+3,y+2)*3))%p.grass.length]:p.sand[(x+y)%2];
@@ -105,6 +123,7 @@ function terrain(c,b,n,ss,stage,hero=false,eco=null){
    for(let i=0;i<3;i++)grassBlade(c,cx-tw*.32+i*4,cy-2-i*3,r*1.5,"#326c45");
   }
  }
+ if(eco)for(const id of eco.lotus){const [x,y]=id.split(",").map(Number);drawLotus(c,iso(x,y,n))}
  // Shoreline white water accents.
  const coast=expand(1.07,depth+4);c.strokeStyle="#d4eee0b0";c.lineWidth=2.5;c.beginPath();c.moveTo(...coast[3]);c.quadraticCurveTo(coast[2][0]-90,coast[2][1]-36,coast[2][0],coast[2][1]);c.quadraticCurveTo(coast[2][0]+90,coast[2][1]-36,coast[1][0],coast[1][1]);c.stroke();
 }
@@ -118,16 +137,19 @@ function sprite(c,type,x,y,w,h,ss,alpha=1,flip=1,angle=0){
  else ellipse(c,0,-h*.22,w*.42,h*.22,type==="rock"?"#969f82":type==="flower"?"#f8be92":"#f7eed5");
  c.restore()
 }
-function drawObject(c,type,q,ss,age,ghost=false,phase=0,pop=1){
+function drawObject(c,type,q,ss,age,ghost=false,phase=0,pop=1,evolved=false){
  const {cx,cy,tw,th}=q;
  if(type==="lake"){if(ghost){c.save();c.globalAlpha=.7;diamond(c,cx,cy,tw*.85,th*.84,"#469e9b","#c8f0c6");c.restore()}return}
  if(!type||type==="bulldoze")return;
- const scale=type==="tree"?clamp(.64+age*.12,.70,1):1;
+ const scale=type==="tree"?clamp(.64+age*.12,.70,1)*(evolved?1.13:1):1;
  const size={tree:[.92,1.04],flower:[.67,.48],house:[.78,.86],rock:[.72,.61]}[type]||[.65,.65];
  if(!ghost)ellipse(c,cx+tw*.05,cy+th*.11,tw*.31*scale,th*.19*scale,"#24452b39");
  const sway=type==="tree"&&!reduceMotion?Math.sin(phase*.0009+cx*.019)*.012:0;
  const ay=cy+th*.16-(1-pop)*16;
+ if(evolved){ellipse(c,cx,cy+th*.08,tw*.38,th*.24,"#d5bd6138");c.strokeStyle="#f6dc9c";c.lineWidth=1.35;c.beginPath();c.ellipse(cx,cy+th*.08,tw*.36,th*.21,0,0,Math.PI*2);c.stroke()}
  sprite(c,type,cx,ay,tw*size[0]*scale*pop,tw*size[1]*scale*pop,ss,ghost?.64:1,1,sway);
+ if(evolved){sparkle(c,cx-tw*.26,ay-tw*.65,tw*.045,"#fff0a2",.85);sparkle(c,cx+tw*.32,ay-tw*.51,tw*.033,"#fff1b0",.75)}
+
 }
 function markPlaced(x,y,type){spawnFX.set(x+","+y,{at:worldTime,type});if(spawnFX.size>16)spawnFX.delete(spawnFX.keys().next().value)}
 function markExpansion(){expansionAt=worldTime;sceneKey="";wildRevision=-1}
@@ -135,15 +157,30 @@ function resetScene(){sceneKey="";wildRevision=-1;creatures=[];spawnFX.clear();w
 function regions(b,n,type){const seen=new Set(),out=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=x+","+y;if(b[y][x]!==type||seen.has(k))continue;let region=[],q=[[x,y]];seen.add(k);while(q.length){let [a,d]=q.pop();region.push([a,d]);for(const [u,v] of neighbors(a,d,n)){const k=u+","+v;if(b[v][u]===type&&!seen.has(k)){seen.add(k);q.push([u,v])}}}out.push(region)}return out}
 function rebuildCreatures(){
  const prior=new Map(creatures.map(c=>[c.key,c]));const next=[],state=curScore(),has=state.has,ec=state.eco;
- function add(id,loc,allowed,idx){
+ function add(id,loc,allowed,idx,route=null){
   if(next.length>=14||!allowed.length)return;const k=id+":"+loc.join(",")+":"+idx;let c=prior.get(k);
-  if(c){c.allowed=allowed; if(!allowed.some(([x,y])=>x===Math.round(c.x)&&y===Math.round(c.y))){c.x=loc[0];c.y=loc[1];c.target=null}if(c.target&&!allowed.some(([x,y])=>x===c.target[0]&&y===c.target[1]))c.target=null;next.push(c);return}
-  next.push({id,key:k,x:loc[0],y:loc[1],allowed,target:null,dir:1,wait:worldTime+300+idx*400,phase:seed(loc[0],loc[1]+idx)*6.28,spawn:worldTime});
+  if(c){c.allowed=allowed;if(route&&JSON.stringify(c.route)!==JSON.stringify(route)){c.x=loc[0];c.y=loc[1];c.target=null;c.routeDir=1}c.route=route; if(!allowed.some(([x,y])=>x===Math.round(c.x)&&y===Math.round(c.y))){c.x=loc[0];c.y=loc[1];c.target=null}if(c.target&&!allowed.some(([x,y])=>x===c.target[0]&&y===c.target[1]))c.target=null;next.push(c);return}
+  next.push({id,key:k,x:loc[0],y:loc[1],allowed,route,routeDir:1,target:null,dir:1,wait:worldTime+(route?350:300+idx*400),phase:seed(loc[0],loc[1]+idx)*6.28,spawn:worldTime});
  }
  const trees=(ec?ec.forestRegions:regions(board,N,"tree")).filter(r=>r.length>=3),lakes=ec?ec.lakeRegions:regions(board,N,"lake"),flowers=regions(board,N,"flower");
  const id=(x,y)=>x+","+y;
- if(has.duck)lakes.forEach((r,i)=>{const spot=r.find(([x,y])=>ec?ec.duckSites.has(id(x,y)):neighbors(x,y,N).some(([a,b])=>["tree","flower"].includes(board[b][a])));if(spot){add("duck",spot,r,i);if(r.length>=3)add("duck",r[r.length-1],r,i+100)}});
- if(has.deer)trees.forEach((r,i)=>{const spot=r.find(([x,y])=>neighbors(x,y,N).some(([a,b])=>ec?ec.deerSites.has(id(a,b)):board[b][a]==="lake"));if(spot)add("deer",spot,r,i)});
+ // Prioritize a deer following each completed migration route; the existing
+ // capped animal system animates it one adjacent tile at a time.
+ const migrated=new Set();
+ if(ec)ec.routes.forEach((r,i)=>{
+  if(!r.migration)return;
+  const path=r.path.map(k=>k.split(",").map(Number)),region=trees.find(group=>group.some(([x,y])=>id(x,y)===r.source));
+  if(!region)return;
+  const rare=region.some(([x,y])=>ec.rareDeer.has(id(x,y)))&&!migrated.has(region);
+  const count=next.length;add(rare?"goldDeer":"deer",path[0],path,200+i,path);
+  if(next.length>count)migrated.add(region);
+ });
+ // Rare variants replace a normal animal in the qualifying region; insert first
+ // so a dense island cannot hide a discovery behind the creature cap.
+ if(ec){for(const r of trees){const a=r.find(([x,y])=>ec.rareDeer.has(id(x,y)));if(a&&!migrated.has(r)){const front=[...r].sort((p,q)=>(q[0]+q[1])-(p[0]+p[1]));add("goldDeer",front[0],front.slice(0,Math.max(2,Math.ceil(r.length/2))),0)}}
+  for(const r of lakes){const a=r.find(([x,y])=>ec.rareDuck.has(id(x,y)));if(a)add("goldDuck",a,r,0)}}
+ if(has.duck)lakes.forEach((r,i)=>{const spot=r.find(([x,y])=>ec?ec.duckSites.has(id(x,y)):neighbors(x,y,N).some(([a,b])=>["tree","flower"].includes(board[b][a])));if(spot){if(!ec||!r.some(([x,y])=>ec.rareDuck.has(id(x,y))))add("duck",spot,r,i);if(r.length>=3)add("duck",r[r.length-1],r,i+100)}});
+ if(has.deer)trees.forEach((r,i)=>{const spot=r.find(([x,y])=>neighbors(x,y,N).some(([a,b])=>ec?ec.deerSites.has(id(a,b)):board[b][a]==="lake"));if(spot&&!migrated.has(r)&&(!ec||!r.some(([x,y])=>ec.rareDeer.has(id(x,y)))))add("deer",spot,r,i)});
  if(has.fox)trees.forEach((r,i)=>{const spot=r.find(([x,y])=>neighbors(x,y,N).some(([a,b])=>board[b][a]==="rock"));if(spot){let allowed=r.concat(neighbors(spot[0],spot[1],N).filter(([a,b])=>board[b][a]==="rock"));add("fox",spot,allowed,i)}});
  if(has.butterfly)flowers.forEach((r,i)=>{const allowed=ec?r.filter(([x,y])=>ec.pollinators.has(id(x,y))):r;
  const spot=allowed.find(([x,y])=>ec?ec.pollinators.has(id(x,y)):neighbors(x,y,N).some(([a,b])=>board[b][a]==="tree"));if(spot)add("butterfly",spot,allowed,i)});
@@ -154,26 +191,37 @@ function rebuildCreatures(){
 function updateCreature(c,dt){
  if(reduceMotion)return;
  if(c.target){
-  let dx=c.target[0]-c.x,dy=c.target[1]-c.y,dist=Math.hypot(dx,dy),speed={duck:.46,deer:.85,fox:1.02,butterfly:1.14,spirit:.7}[c.id]*dt/1000;
+  let dx=c.target[0]-c.x,dy=c.target[1]-c.y,dist=Math.hypot(dx,dy),speed={duck:.46,goldDuck:.46,deer:.85,goldDeer:.75,fox:1.02,butterfly:1.14,spirit:.7}[c.id]*dt/1000;
   if(dist<=speed){c.x=c.target[0];c.y=c.target[1];c.target=null;c.wait=worldTime+900+Math.random()*1800}
   else{c.x+=dx/dist*speed;c.y+=dy/dist*speed;c.dir=dx-dy>=0?1:-1}
- }else if(worldTime>=c.wait){const ax=Math.round(c.x),ay=Math.round(c.y);const around=c.allowed.filter(([x,y])=>Math.abs(x-ax)+Math.abs(y-ay)===1);
+ }else if(worldTime>=c.wait){const ax=Math.round(c.x),ay=Math.round(c.y);
+  if(c.route?.length>1){
+   const i=c.route.findIndex(([x,y])=>x===ax&&y===ay);
+   if(i<0){c.x=c.route[0][0];c.y=c.route[0][1];c.routeDir=1;return}
+   if(i===0)c.routeDir=1;else if(i===c.route.length-1)c.routeDir=-1;
+   c.target=c.route[i+c.routeDir];return;
+  }
+  const around=c.allowed.filter(([x,y])=>Math.abs(x-ax)+Math.abs(y-ay)===1);
   c.target=around.length?around[Math.floor(Math.random()*around.length)]:null;c.wait=worldTime+1300+Math.random()*1600}
 }
 function drawCreature(c,a,n,ss,clock){
- const q=iso(a.x,a.y,n),{cx,cy,tw,th}=q,ph=clock*.004+a.phase;
+ const q=iso(a.x,a.y,n),{cy,tw,th}=q,ph=clock*.004+a.phase,cx=q.cx+(a.id==="goldDeer"?tw*.22:0);
  const alpha=clamp((clock-a.spawn)/600,0,1);
+ const rare=a.id==="goldDeer"||a.id==="goldDuck",visual=a.id==="goldDeer"?"deer":a.id==="goldDuck"?"duck":a.id;
  const lift=a.id==="butterfly"?tw*.35+Math.sin(ph)*4:a.id==="spirit"?tw*.42+Math.sin(ph*.7)*4:0;
- let y=cy+th*.13-lift-(a.target&&a.id!=="duck"?Math.abs(Math.sin(ph*2))*2:Math.sin(ph)*1.3);
+ let y=cy+th*.13-lift-(a.target&&visual!=="duck"?Math.abs(Math.sin(ph*2))*2:Math.sin(ph)*1.3);
  if(a.id==="butterfly"){
   const f=tw*.1,flap=Math.max(.26,Math.abs(Math.cos(ph*2.5)));c.save();c.translate(cx,y);c.globalAlpha=alpha;
   ellipse(c,-f*.55*flap,-f*.2,f*.64*flap,f*.64,"#f0b995");ellipse(c,f*.55*flap,-f*.2,f*.64*flap,f*.64,"#f7d5a2");ellipse(c,0,0,f*.13,f*.7,"#574944");c.restore();return;
  }
  if(a.id==="spirit"){ellipse(c,cx,y,tw*.17,tw*.14,"#fff6a333");sparkle(c,cx,y,tw*.105,"#fffbe2",alpha);return}
- if(a.id==="duck"){c.strokeStyle="#dff6db8b";c.lineWidth=1.4; c.beginPath();c.ellipse(cx,cy+2,tw*.18+Math.sin(ph)*3,tw*.071,0,0,6.283);c.stroke()}
+ if(visual==="duck"){c.strokeStyle="#dff6db8b";c.lineWidth=1.4; c.beginPath();c.ellipse(cx,cy+2,tw*.18+Math.sin(ph)*3,tw*.071,0,0,6.283);c.stroke()}
  else ellipse(c,cx,cy+th*.13,tw*.13,tw*.038,"#2a403f36");
- const sz=a.id==="duck"?.38:a.id==="deer"?.51:.48;
- sprite(c,a.id,cx,y,tw*sz,tw*(sz+.11),ss,alpha,a.dir,a.target?Math.sin(ph*2)*.025:0);
+ const sz=visual==="duck"?.38:visual==="deer"?.51:.48;
+ if(rare){ellipse(c,cx,cy+th*.1,tw*.22,th*.14,"#f9cf654d");c.strokeStyle="#ffe6a2";c.lineWidth=1.6;c.beginPath();c.ellipse(cx,cy+th*.1,tw*.18,th*.09,0,0,6.283);c.stroke()}
+ sprite(c,visual,cx,y,tw*sz*(rare?1.16:1),tw*(sz+.11)*(rare?1.16:1),ss,alpha,a.dir,a.target?Math.sin(ph*2)*.025:0);
+ if(rare){const yy=y-tw*(sz+.12)-3;sparkle(c,cx,yy,5,"#fff1a6",alpha);sparkle(c,cx+tw*.13,yy+5,2.7,"#fff0a5",alpha*.8)}
+
 }
 const demo=[
  ["tree","tree","flower","lake","lake","tree"],
@@ -234,8 +282,8 @@ function drawFx(c,now){
 // Top-most markers deliberately render above trees, roofs and animals.
 function drawTileFinder(c){
  if(mode!=="challenge"||over)return;
- const tiles=emptyTiles();
- const marked=tiles.length<=8?tiles:locatedTile?[locatedTile]:[];
+ const removing=selectedType()==="bulldoze",tiles=removing?[]:emptyTiles();
+ const marked=locatedTile&&removing?[locatedTile]:tiles.length<=8?tiles:locatedTile?[locatedTile]:[];
  c.save();c.lineJoin="round";
  for(const [x,y] of marked){
   const q=iso(x,y,N),selected=preview&&preview.x===x&&preview.y===y;
@@ -253,6 +301,33 @@ function drawTileFinder(c){
  c.restore();
 }
 // Draw state indicators after sprites, so roofs and tree crowns never hide the ecological changes.
+function drawTerrainMarks(c,ec){
+ const land=MISSIONS[missionId]?.land;if(!land)return;
+ const rts=ec.routes,after=preview?.ecoAfter?.routes;
+ // Thin, contrasted path; actual and forecast routes are distinguishable.
+ function drawPath(path,col,dashed=false){
+  if(path.length<2)return;
+  c.save();c.lineJoin="round";c.lineCap="round";c.beginPath();
+  path.forEach((k,i)=>{const q=iso(...k.split(",").map(Number),N);if(i)c.lineTo(q.cx,q.cy+q.th*.25);else c.moveTo(q.cx,q.cy+q.th*.25)});
+  c.strokeStyle="#1b4c43aa";c.lineWidth=6;c.stroke();
+  if(dashed)c.setLineDash([6,5]);c.strokeStyle=col;c.lineWidth=3.2;c.stroke();c.restore();
+ }
+ for(let i=0;i<rts.length;i++){
+  const r=rts[i],a=after?.[i],lost=a&&r.path.length&&!a.path.length;
+  drawPath(r.path,lost?"#ff9c76":r.migration?"#a7f8d1":"#ffe393");
+  if(a?.path.length&&(a.path.join("|")!==r.path.join("|")||a.migration!==r.migration))drawPath(a.path,a.migration?"#b4fff2":"#fff1a2",true);
+ }
+ const anchors=new Map();
+ rts.forEach((r,i)=>{for(const k of [r.source,r.dest])anchors.set(k,String(i+1))});
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const kind=land[y][x];if(kind===".")continue;
+  const q=iso(x,y,N),id=x+","+y,protectedCell=kind==="P",yy=q.cy+q.th*.27;
+  if(protectedCell)diamond(c,q.cx,q.cy,q.tw*.94,q.th*.91,null,"#f5c76b",3);
+  const label=anchors.get(id)||(protectedCell?"◆":kind==="#"?"×":"≈");
+  ellipse(c,q.cx,yy,11,11,"#173f3bdf");ellipse(c,q.cx,yy,9,9,protectedCell?"#f7dfa1":kind==="#"?"#dce0d6":"#bee9e6");
+  c.font="800 13px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillStyle=protectedCell?"#72501b":"#2a514d";c.fillText(label,q.cx,yy+.3);
+ }
+}
 function drawEcoLayer(c,ec){
  c.save();c.lineJoin="round";
  function ring(id,color,fill=null,w=2){const [x,y]=id.split(",").map(Number),q=iso(x,y,N);diamond(c,q.cx,q.cy,q.tw*.88,q.th*.88,fill,"#24432c99",w+2);diamond(c,q.cx,q.cy,q.tw*.88,q.th*.88,null,color,w)}
@@ -264,12 +339,14 @@ function drawEcoLayer(c,ec){
   for(const id of ec.greenHomes)ring(id,"#e4e3a3b0",null,1.5);
   for(const id of ec.pollinators)ring(id,"#e3d9b3b0",null,1.5);
   for(const id of ec.pressure){ring(id,"#efae65","#eaa25618",2);badge(id,"#ffd28a","!")}
+  for(const id of new Set([...ec.ancient,...ec.lotus,...ec.rareDeer,...ec.rareDuck])){ring(id,"#f6d780",null,2);badge(id,"#ffe8a3","✦")}
  }
  if(preview?.impact){
   for(const id of preview.impact.improved){if(!preview.impact.worsened.includes(id)){ring(id,"#b7f79f","#b7f79f20",2.6);badge(id,"#c3f7a8","+")}}
   for(const id of preview.impact.worsened){ring(id,"#ffab69","#e9734e44",3);badge(id,"#ffd09b","−")}
   ring(preview.x+","+preview.y,"#fff6b1",null,3);
  }else if(inspectedTile)ring(inspectedTile.join(","),"#fff6b1",null,3);
+ drawTerrainMarks(c,ec);
  c.restore()
 }
 function drawEcology(c,ec){
@@ -278,10 +355,19 @@ function drawEcology(c,ec){
  if(k!==ecoOverlayKey){ecoOverlayKey=k;ecoCtx.clearRect(0,0,SCENE_W,SCENE_H);drawEcoLayer(ecoCtx,ec)}
  c.drawImage(ecoCanvas,0,0);
 }
+function drawLotus(c,q){
+ const {cx,cy,tw}=q;
+ for(let i=0;i<3;i++){const x=cx+tw*(-.22+i*.18),y=cy+tw*(i%2?.08:-.07),r=tw*.075;
+  ellipse(c,x,y,r,r*.55,"#78b88a");ellipse(c,x-r*.20,y-r*.10,r*.75,r*.37,"#cae5a9");
+  for(let j=0;j<5;j++){const a=j*Math.PI*2/5;c.save();c.translate(x,y-r*.28);c.rotate(a);ellipse(c,0,-r*.32,r*.27,r*.47,j%2?"#f4cad5":"#fce3dd");c.restore()}
+  ellipse(c,x,y-r*.25,r*.21,r*.16,"#f9d47f");
+ }
+}
 function drawWorld(dt){
  const c=worldCtx,now=Date.now(),state=curScore(),stage=stageOf(state.score);
- const k=[boardRevision,N,season,stage].join(":");
- if(sceneKey!==k){terrain(baseCtx,board,N,season,stage,false,state.eco);sceneKey=k}
+ const land=mode==="challenge"?MISSIONS[missionId]?.land:null;
+ const k=[boardRevision,N,season,stage,land?assetEpoch:0].join(":");
+ if(sceneKey!==k){terrain(baseCtx,board,N,season,stage,false,state.eco,land);sceneKey=k}
  if(wildRevision!==boardRevision)rebuildCreatures();
  c.drawImage(baseCanvas,0,0);drawOceanGlints(c,worldTime,N);
  drawWater(c,worldTime);
@@ -298,7 +384,7 @@ function drawWorld(dt){
   const fx=spawnFX.get(o.x+","+o.y),p=fx?clamp((worldTime-fx.at)/300,0,1):1;
   const pop=reduceMotion?1:p<1?.70+.30*(1-Math.pow(1-p,3))+.12*Math.sin(p*Math.PI):1;
   if(fx&&p>=1)spawnFX.delete(o.x+","+o.y);
-  drawObject(c,o.type,iso(o.x,o.y,N),season,o.ghost?3:ages[o.y][o.x]||1,o.ghost,worldTime,pop);
+  drawObject(c,o.type,iso(o.x,o.y,N),season,o.ghost?3:ages[o.y][o.x]||1,o.ghost,worldTime,pop,!o.ghost&&!!state.eco?.ancient.has(o.x+","+o.y));
  }
  if(preview&&preview.type==="bulldoze"){const q=iso(preview.x,preview.y,N);c.strokeStyle="#ee806b";c.lineWidth=5;c.lineCap="round";c.beginPath();c.moveTo(q.cx-10,q.cy-10);c.lineTo(q.cx+10,q.cy+10);c.moveTo(q.cx+10,q.cy-10);c.lineTo(q.cx-10,q.cy+10);c.stroke()}
  if(worldTime-expansionAt<600){c.save();c.globalAlpha=(1-(worldTime-expansionAt)/600)*.25;c.fillStyle="#fff4bd";c.fillRect(0,0,760,590);c.restore()}

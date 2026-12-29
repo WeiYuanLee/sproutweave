@@ -1,28 +1,27 @@
-# Sproutweave 生息之島 — v0.7 Ecology strategy
+# Sproutweave 生息之島 — v0.10 terrain campaign
 
-Dependency-free HTML5 game, using the original v0.6.1 sprites and Canvas renderer.
+v0.10 is now the stable repository root. The archived v0.7.1, v0.8, v0.9.1 and v0.10 preview URLs remain available. The root and v0.10 preview share the same v0.10 save keys on the same browser and origin.
 
-## What's new
-- A compact 6×6 island, 24-turn budget, three measurable objectives per theme, and early successful finish.
-- Forest sanctuary, Waterbird haven, Green village, and unlockable Spirit realm. Completing all three goals earns a permanent theme badge; the first clear unlocks Spirit realm. Best goals and score are recorded by theme.
-- Four-neighbour ecology: connected **quiet** trees and **clean** lakes are determined by excluding any tree or lake with an orthogonally adjacent house. A disturbed tile subtracts 12 points and cannot form a valid habitat.
-- Deer use clean lakes adjacent to a quiet forest of at least three trees; foxes use rocks by such a forest; ducks require clean lakes beside quiet trees or flowers; pollinators need quiet trees; green homes need adjacent trees and flowers, and no adjacent lake.
-- The live mission panel displays actual counts and placement previews. Positive/negative chips and top-most visual markers explain changes; tap an occupied tile to inspect. Disturbed water changes colour and animals appear/disappear with real habitat eligibility.
-- Two of the three distinct offers rotate among relevant mission materials; the third is drawn from the other types. No random score rewards in challenge mode.
-- Keep free-build rules and expansion unchanged. Challenge progress is saved after each action. v0.7 uses separate keys so v0.6.1 saves and records remain untouched; language, sound and the legacy free-build island are copied on first launch.
+## Campaign
+- 36 authored 6×6 puzzles, six numerical pages (six levels per page). The first 24 levels retain their rules, decks, and objectives.
+- Each level has a main objective and two bonus objectives. Complete the main objective and at least one bonus objective to clear the level. Three goals earn three stars. Completing all three opens a localized decision dialog: continue building or advance. At the turn limit the normal result screen settles automatically.
+- Replay to improve stars, score, or fewest clear turns. All 36 levels have legal deterministic three-star solutions. Demolition is available from level six onward.
+- Main menu has Challenge and Free Build; free build is unchanged.
 
-## Run and test
-Serve with any static server (e.g. `python -m http.server 8080`). No npm or network asset fetching required.
-`node logic-test.cjs` checks all four objective layouts, hundreds of seeded offer sequences, placement preview and actual habitat loss, creature disappearance, inspection, reload and persistence, unlock, early/automatic conclusion and free-build compatibility.
-Append `?debug=1` for opt-in frame diagnostics. Visual performance remains a target pending physical device testing.
+## New chapter: terrain and conservation (levels 25–36)
+- Mountain ridges and shallow sea are immutable obstacles, not ordinary rocks or lakes; they do not consume actions and cannot be built on or demolished. Shallow sea does not count as freshwater.
+- Protected trees, houses, and other pre-seeded objects are locked. They still participate in the ecological model (including house disturbance).
+- The numbered pairs of protected trees are linked through orthogonally adjacent, quiet forest tiles. A continuous path earns a wildlife corridor; an adjacent clean freshwater lake and a forest component of at least three tiles allow deer migration. Disturbance or demolition can break a corridor and remove migration.
+- Gold diamonds identify protected cells; ridge/sea badges identify obstacles. Gold routes are connected forest, mint routes support migration. Placement previews mark projected path changes; interrupted paths turn orange. The live terrain panel explains restrictions, the corridor state, and migration requirements in all six locales.
+- The twelve new levels progress from a single mountain pass to protected villages, multiple forest pathways, shorelines, and an integrated living reserve. Level 25 unlocks after clearing level 24.
 
-## Implementation
-- `ecology.js`: pure board analysis and mission rules.
-- `eco-ui.js`: localised objective/inspection/impact/reward UI in six languages.
-- `game.js`: interaction, original audio, score, mode, persistence. The score and ecology are cached per board revision; previews compute only on input.
-- `scene.js`: original terrain/sprite composition; new ecology overlay is separately cached, with no per-frame ecosystem recalculation.
-- `style.css`: responsive interface.
-- `assets/`: unchanged v0.6.1 WebP sprites.
+## Data and compatibility
+`levels.js` defines level numbers, seeded objects, immutable terrain, corridor endpoints, objectives, turn limits, and decks. `ecology.js` is the pure cached ecological model; `terrain-ui.js` displays localized terrain rules and route feedback. `level-plans.cjs` contains QA-only reference solutions and never loads in the browser.
 
-### v0.7.1
-The brand subtitle, tagline and browser title now follow all six languages. Existing gameplay and v0.7 storage keys are unchanged.
+v0.10 uses separate local-storage keys. On first launch, it copies existing v0.9 settings, records, discoveries, free-build data, and any valid unfinished challenge; it leaves v0.9 data intact. If no v0.9 data exists, the previous settings migration still applies. Active progress and completed records are autosaved independently.
+
+## Tests
+Serve with a static server. Run `node logic-test.cjs`.
+Coverage: 36 legal three-star solutions, 335 campaign actions via actual gameplay logic, 108 stars, deterministic offers, sequential unlock, replay, two-star clear, three-star prompt and reload, failed-main-goal handling, automatic settlement, exact score previews, immutable terrain, exclusion from empty/removal finders, path connectivity and forecast, reversible migration and animated movement, six locales, saved-state validation, v0.9 migration, and free-build regression.
+
+The original raster sprite set is reused. No new runtime dependencies or image downloads. Terrain and ecological overlays use the existing cached Canvas 2D pipeline. Native Canvas renders were checked with original assets; real-device frame rate and difficulty tuning remain to be playtested.
