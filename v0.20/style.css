@@ -596,3 +596,10 @@ header .logo{color:#265a43;font-size:14px;font-weight:900;letter-spacing:.075em;
  #missionModal.living-world .world-label small{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){#worldEndTitle{animation:none}}
+
+/* v0.20.1: compact explicit run controls and keyboard guidance. */
+.run-control{border:1px solid #aac7ad;background:#e5efe0;color:#24543e;border-radius:10px;font-size:12px;font-weight:800;padding:7px 10px;min-height:36px;white-space:nowrap}
+.run-control:disabled{opacity:.45;cursor:not-allowed}
+.keyboard-help{font-size:12px!important;color:#527160!important;line-height:1.5;margin:8px 0!important}
+#runModal .card{max-width:420px}
+@media(max-width:740px){.run-control{font-size:11px;padding:6px 8px;min-height:34px}}

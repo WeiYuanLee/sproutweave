@@ -49,7 +49,7 @@ function openHint(title,body,kind="general",atlas=false){
 function closeHint(restore=true){
  if(!hintOpen)return;
  hintOpen=false;hintKind=null;$("hintModal").classList.remove("show");if(!threeStarPromptOpen)$("game").inert=false;
- if(restore){if(hintReturn?.isConnected)hintReturn.focus?.();else $("board").focus?.()}hintReturn=null;
+ if(restore){guardKeys();$("board").focus?.()}hintReturn=null;
 }
 function openGoalHint(index){
  const ec=curScore().eco;if(!ec)return;

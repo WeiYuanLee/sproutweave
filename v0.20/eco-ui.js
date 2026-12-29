@@ -124,7 +124,7 @@ function inspectEcoTile(x,y){
  setBoardNotice(eventNote?(ec.dry.has(id)?eventText().dry:eventText().flood):ec.pressure.has(id)?u.metrics.pressure[0]:"");
  const evol=EVO_KEYS.filter(k=>ec[k].has(id));
  if(evol.length)status+=" · "+evol.map(k=>u.metrics[k][0]).join(" · ");
- const title=t().types[type];
+ const title=t().types[type]+" · "+tileLabel(x,y);
  hintChanges={title,chips:['<span>'+status+'</span>'],tip:u.tips[type]};
  $("ecoNote").hidden=false;$("ecoNote").innerHTML='<div class="feedback-head"><strong>'+title+'</strong>'+hintButton(hintText().details,"impact")+'</div><span>'+status+'</span>';
 }

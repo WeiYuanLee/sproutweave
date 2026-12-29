@@ -92,7 +92,7 @@ function readChallenge(id=null){
   const v=daily?dailyRuns()[id]:JSON.parse(localStorage.getItem(CHALLENGE_KEY)||"null");
   if(!v||v.N!==6||(daily?v.missionId!==id:!LEVEL_IDS.includes(v.missionId))||!Object.hasOwn(MISSIONS,v.missionId)||!Array.isArray(v.board)||v.board.length!==v.N||
    !v.board.every(r=>Array.isArray(r)&&r.length===v.N&&r.every(c=>c===null||TYPES.includes(c)))||
-   !levelBoardValid(v.missionId,v.board)||!Number.isInteger(v.turn)||v.turn<0||v.turn>=missionLimit(v.missionId)||(!canRemove(v.missionId)&&v.board.flat().filter(Boolean).length!==v.turn+missionSeed(v.missionId).flat().filter(Boolean).length)||!Array.isArray(v.choices)||v.choices.length!==3||
+   !levelBoardValid(v.missionId,v.board)||!Number.isInteger(v.turn)||v.turn<0||v.turn>missionLimit(v.missionId)||(!canRemove(v.missionId)&&v.board.flat().filter(Boolean).length!==v.turn+missionSeed(v.missionId).flat().filter(Boolean).length)||!Array.isArray(v.choices)||v.choices.length!==3||
    new Set(v.choices).size!==3||!v.choices.every(c=>MISSIONS[v.missionId]?.special?missionOffers(v.missionId,v.turn).includes(c):BASIC_TYPES.includes(c))||!Number.isFinite(v.bonusScore)||
    v.bonusScore<0||![0,1,2,3].includes(v.season))return null;
   // Daily offers are fixed by date and turn: do not accept a stale or mismatched deck.
@@ -103,7 +103,7 @@ function readChallenge(id=null){
 function saveChallenge(){
  if(mode!=="challenge"||over)return;
  try{
-  const value={missionId,N,board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView,threeStarPromptSeen,eventHistory};
+  const value={missionId,N,board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView,threeStarPromptSeen,eventHistory,undoStep};
   if(isDailyMission(missionId)){
    const runs=dailyRuns(),recent=new Set(recentDailyDays().map(day=>"daily-"+day));
    for(const id of Object.keys(runs))if(!recent.has(id)&&id!==missionId)delete runs[id];
@@ -121,6 +121,42 @@ let mode="challenge",N=6,board=emptyBoard(6),ages=emptyBoard(6).map(r=>r.map(()=
 let ripples=[],particles=[],floaters=[],eventFx=null,animalPos={};
 let missionId=LEVEL_IDS[0],ecoView=true,inspectedTile=null;
 let threeStarPromptSeen=false,threeStarPromptOpen=false,runEpoch=0;
+let undoStep=null,runDialog=null,keyGuardUntil=0;
+const PATCH_COPY={
+ zh:["復原一步","重開本關","確定重開本關？","將清除本關尚未結算的建造進度，已收藏的島嶼不受影響。","回合已用完","你仍可復原最後一步，或確認結算。","確認結算","Tab 選擇按鈕；0.8 秒後可用空白鍵或 Enter 確認。","格","預覽已取消"],
+ en:["Undo","Restart level","Restart this level?","Unsettled building progress will be discarded. Collected islands are unchanged.","No turns left","Undo your last move or finish the challenge.","Finish","Use Tab to choose a button. Space or Enter works after 0.8 seconds.","Tile","Preview canceled"],
+ ja:["一手戻す","やり直す","このステージをやり直す？","未確定の進行状況が消えます。収集済みの島はそのままです。","残りターンなし","最後の一手を戻すか、結果を確定してください。","結果を確定","Tabで選択。0.8秒後にSpaceまたはEnterで確定。","マス","プレビューを取消"],
+ ko:["한 수 되돌리기","레벨 재시작","이 레벨을 다시 시작할까요?","미정산 진행 상황은 삭제되며 수집한 섬은 유지됩니다.","남은 턴 없음","마지막 행동을 되돌리거나 결과를 확정하세요.","결과 확정","Tab으로 선택하고 0.8초 후 Space 또는 Enter로 확인하세요.","칸","미리보기 취소"],
+ es:["Deshacer","Reiniciar nivel","¿Reiniciar este nivel?","Se perderá el progreso sin finalizar. Las islas guardadas se conservan.","Sin turnos","Deshaz el último movimiento o confirma el resultado.","Finalizar","Tab para elegir. Espacio o Enter después de 0,8 segundos.","Casilla","Vista previa cancelada"],
+ fr:["Annuler un coup","Recommencer","Recommencer ce niveau ?","La progression non validée sera perdue. Les îles collectionnées sont conservées.","Plus de tours","Annulez le dernier coup ou validez le résultat.","Terminer","Tab pour choisir. Espace ou Entrée après 0,8 seconde.","Case","Aperçu annulé"]
+};
+const patchText=()=>PATCH_COPY[save.lang]||PATCH_COPY.en;
+const cloneState=v=>JSON.parse(JSON.stringify(v));
+const undoStats=()=>cloneState(Object.fromEntries(["best","placed","disc","animals","discoveries","ach"].map(k=>[k,save[k]])));
+function captureUndo(){return {missionId,N,board:cloneState(board),ages:cloneState(ages),bonusScore,season,choices:[...choices],selTool,turn,actions,ecoView,threeStarPromptSeen,eventHistory:cloneState(eventHistory),statsBefore:undoStats()}}
+function validUndo(u){return !!(u&&u.missionId===missionId&&u.N===N&&u.turn===turn-1&&u.board?.length===N&&u.board.every(r=>Array.isArray(r)&&r.length===N&&r.every(v=>v===null||TYPES.includes(v)))&&levelBoardValid(missionId,u.board)&&u.ages?.length===N&&u.ages.every(r=>Array.isArray(r)&&r.length===N&&r.every(Number.isFinite))&&JSON.stringify(u.choices)===JSON.stringify(missionOffers(missionId,u.turn))&&Number.isFinite(u.bonusScore)&&[0,1,2,3].includes(u.season))}
+function guardKeys(){keyGuardUntil=Date.now()+800}
+function tileLabel(x,y){return patchText()[8]+" "+(x+1)+", "+(y+1)}
+function cancelPreview(){preview=null;inspectedTile=null;locatedTile=null;$("previewBar").classList.remove("show");resetEcoFeedback()}
+function atRunLimit(){return mode==="challenge"&&(turn>=missionLimit(missionId)||(!canRemove(missionId)&&!emptyTiles().length))}
+function closeRunDialog(){if(!runDialog)return;runDialog=null;$("runModal").classList.remove("show");$("game").inert=false;guardKeys()}
+function openRunDialog(kind){
+ if(over||mode!=="challenge"||hintOpen||settingsOpen||threeStarPromptOpen||runDialog)return;
+ const p=patchText();runDialog=kind;$("runTitle").textContent=p[kind==="restart"?2:4];$("runBody").textContent=p[kind==="restart"?3:5];
+ $("runKeys").textContent=p[7];$("runSafe").textContent=kind==="restart"?t().cancel:p[0];$("runSafe").disabled=kind==="limit"&&!validUndo(undoStep);
+ $("runAccept").textContent=kind==="restart"?p[1]:p[6];$("game").inert=true;$("runModal").classList.add("show");guardKeys();
+ ($("runSafe").disabled?$("runModal"):$("runSafe")).focus?.();
+}
+function undoPlacement(){
+ if(mode!=="challenge"||over||hintOpen||settingsOpen||!validUndo(undoStep))return;
+ const u=undoStep;closeRunDialog();closeThreeStarPrompt();runEpoch++;undoStep=null;
+ // Roll back only counters unchanged since this move, preserving other modes' newer progress.
+ for(const k of Object.keys(u.statsBefore||{}))if(u.statsAfter&&JSON.stringify(save[k])===JSON.stringify(u.statsAfter[k]))save[k]=cloneState(u.statsBefore[k]);
+ ({board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView,threeStarPromptSeen,eventHistory}=u);
+ preview=null;inspectedTile=null;animalPos={};ripples=[];floaters=[];bursts=[];eventFx=null;invalidateBoard();resetScene();cancelPreview();renderToolbar();updateHUD();saveChallenge();persist();guardKeys();$("board").focus?.();
+}
+function updateRunControls(){const p=patchText(),active=mode==="challenge"&&!over;$("undoBtn").hidden=!active;$("restartBtn").hidden=!active;$("undoBtn").textContent=p[0];$("restartBtn").textContent=p[1];$("undoBtn").disabled=!validUndo(undoStep);}
+
 function runLater(fn,delay){const epoch=runEpoch;return setTimeout(()=>{if(epoch===runEpoch)fn()},delay)}
 const key=(x,y)=>x+","+y;
 function emptyBoard(n){return Array.from({length:n},()=>Array(n).fill(null))}
@@ -274,7 +310,7 @@ function updateHUD(){
  $("boardEmpty").textContent=formatHint(h.remaining,empty);
  $("game").classList.toggle("free-mode",mode==="free");
  for(const [id,label] of [["seasonBtn",h.season+" · "+t().season[season]],["soundBtn",h.sound],["guideBtn",h.guide],["homeBtn",h.home],["buildHelpBtn",h.hint]]){$(id).title=label;$(id).setAttribute("aria-label",label)}
- updateFinder();
+ updateFinder();updateRunControls();
  $("turnPill").textContent=mode==="challenge"?(t().turn+" "+turn+"/"+missionLimit(missionId)):(""+t().free);
  ensureQuestDay();const done=dailyQuests().filter(q=>save.questClaimed.includes(q.id)).length;
  $("questPill").hidden=mode==="challenge";$("questPill").textContent=t().quests+" "+done+"/3";
@@ -302,7 +338,7 @@ function renderToolbar(){
   bar.appendChild(b);if(SPECIAL_TYPES.includes(type)){const icon=b.querySelector?.("canvas");if(icon)paintSpecialIcon(icon,type)}})}
 function selectedType(){return mode==="challenge"?(canRemove(missionId)&&selTool===3?"bulldoze":choices[selTool]):selTool}
 function showPreview(x,y){
- if(over||pausedByHost||threeStarPromptOpen||hintOpen||settingsOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
+ if(over||pausedByHost||threeStarPromptOpen||runDialog||atRunLimit()||hintOpen||settingsOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
  const type=selectedType();if(!type)return;
  if(mode==="challenge"&&!tileMutable(x,y)){inspectTerrainTile(x,y);return}
  if(mode==="challenge"&&board[y][x]&&type!=="bulldoze"){inspectEcoTile(x,y);return}
@@ -319,13 +355,14 @@ function showPreview(x,y){
  preview={x,y,type,delta,trig:trig.map(c=>c.id),impact,ecoAfter:after.eco};
  $("pvDelta").textContent=(delta>=0?"+":"")+delta;$("pvDelta").classList.toggle("negative",delta<0);
  $("pvText").textContent=(type==="bulldoze"?t().remove:t().types[type])+
-  (trig.length?(" · "+t().will+" "+trig.map(c=>t().combo[c.id]).join("、")):"");
+  (trig.length?(" · "+t().will+" "+trig.map(c=>t().combo[c.id]).join("、")):"")+" · "+tileLabel(x,y);
  $("confirmBtn").textContent=(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
  $("previewBar").classList.add("show");$("buildHint").textContent=mode==="challenge"?hintText().confirm:hintText().freeConfirm;if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
 function confirmPlace(){
- if(!preview||over||pausedByHost||threeStarPromptOpen||hintOpen||settingsOpen)return;const{x,y,type,delta,trig,impact}=preview;
+ if(!preview||over||pausedByHost||threeStarPromptOpen||runDialog||atRunLimit()||hintOpen||settingsOpen)return;const{x,y,type,delta,trig,impact}=preview;
  if(mode==="challenge"&&(!tileMutable(x,y)||board[y][x]&&!(canRemove(missionId)&&type==="bulldoze")||type==="bulldoze"&&!canRemove(missionId)))return;
  if(type==="bulldoze"&&!board[y][x])return;
+ if(mode==="challenge")undoStep=captureUndo();
  const replacing=board[y][x]&&type!=="bulldoze";
  const previousEco=mode==="challenge"?curScore().eco:null;eventHistory=eventCarry(previousEco);
  board[y][x]=type==="bulldoze"?null:type;ages[y][x]=1;invalidateBoard();markPlaced(x,y,type);
@@ -363,10 +400,11 @@ function confirmPlace(){
   bonusScore+=pts;eventFx={kind,t0:Date.now()};
   runLater(()=>{banner(t().event[kind]+" +"+pts);sfx("event")},trig.length?1500:500)}
  if(mode==="challenge"){choices=missionOffers(missionId,turn);selTool=canRemove(missionId)&&type==="bulldoze"&&removableTiles().length?3:0;
-  if(turn>=missionLimit(missionId)||(!canRemove(missionId)&&!emptyTiles().length))return endChallenge();saveChallenge()}
+  if(atRunLimit()&&RELEASE<20)return endChallenge();}
  else saveFree();
  persist();renderToolbar();updateHUD();
  if(impact&&mode==="challenge")renderEcoPreview(type,null,curScore().eco,impact,true);
+ if(mode==="challenge"){undoStep.statsAfter=undoStats();saveChallenge();if(atRunLimit()){openRunDialog("limit");return}}
  checkThreeStarPrompt()}
 function expand(n){const nb=emptyBoard(n),na=emptyBoard(n).map(r=>r.map(()=>0));
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){nb[y][x]=board[y][x];na[y][x]=ages[y][x]}
@@ -380,7 +418,7 @@ function checkAchievements(){
   runLater(()=>banner(t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
 function endChallenge(advance=false){
  if(over||mode!=="challenge"||hintOpen||settingsOpen)return;
- closeThreeStarPrompt();
+ closeRunDialog();closeThreeStarPrompt();undoStep=null;
  over=true;clearChallenge();preview=null;inspectedTile=null;$("previewBar").classList.remove("show");
  const state=curScore(),score=state.score,id=missionId;
  const daily=isDailyMission(id);
@@ -401,7 +439,8 @@ function endChallenge(advance=false){
  if(RELEASE>=18&&missionClear(id,state.eco)){
   const canvas=document.createElement("canvas");canvas.width=SCENE_W;canvas.height=SCENE_H;canvas.className="victory-island";canvas.setAttribute("aria-label",extraText()[15]);$("endCard").appendChild(canvas);paintIslandSnapshot(canvas, captureIsland(state,missionStars(id,state.eco)),id);
  }
- $("endModal").classList.add("show");
+ $("endCard").insertAdjacentHTML?.("beforeend",'<p class="keyboard-help">'+patchText()[7]+'</p>');
+ $("endModal").classList.add("show");$("game").inert=true;guardKeys();$("endHomeBtn").focus?.();
  if(newWorldPerfect)$("worldVictoryBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu();renderMissionPicker()};
  if(missionClear(id,state.eco)&&next)$("nextBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",next)};
  $("againBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu();if(daily)renderDailyPicker();else renderMissionPicker()};
@@ -432,7 +471,7 @@ function showGuide(){
 function startGame(m,id=null){
  closeDailyPicker(false);
  if(m==="challenge"&&isDailyMission(id))dailyMissionId(id.slice(6));
- runEpoch++;closeSettings(false);closeHint(false);closeThreeStarPrompt();threeStarPromptSeen=false;$("endModal").classList.remove("show");
+ runEpoch++;closeRunDialog();closeSettings(false);closeHint(false);closeThreeStarPrompt();$("game").inert=false;undoStep=null;threeStarPromptSeen=false;$("endModal").classList.remove("show");
  mode=m;save.mode=m;over=false;preview=null;animalPos={};ripples=[];floaters=[];bursts=[];eventFx=null;resetScene();
  $("previewBar").classList.remove("show");
  if(m==="free"&&save.free&&[6,7,8].includes(save.free.N)&&Array.isArray(save.free.board)&&save.free.board.length===save.free.N&&save.free.board.every(r=>Array.isArray(r)&&r.length===save.free.N&&r.every(v=>v===null||TYPES.includes(v)))){N=save.free.N;board=save.free.board;ages=Array.isArray(save.free.ages)&&save.free.ages.length===N?save.free.ages:emptyBoard(N).map(r=>r.map(()=>3));
@@ -452,13 +491,14 @@ function startGame(m,id=null){
  invalidateBoard();turn=m==="challenge"?(resumed?.turn||0):board.flat().filter(c=>c).length;actions=turn;
  choices=resumed?resumed.choices:mode==="challenge"?missionOffers(missionId,turn):drawChoices();
  if(resumed)selTool=[0,1,2,...(canRemove(missionId)?[3]:[])].includes(resumed.selTool)?resumed.selTool:0;
+ undoStep=validUndo(resumed?.undoStep)?resumed.undoStep:null;
  keyboardTile=[0,0];
  if(m==="challenge")saveChallenge();
  $("menu").style.display="none";$("game").style.display="block";
- setAmbient(true);persist();renderToolbar();updateHUD();checkThreeStarPrompt()}
+ setAmbient(true);persist();renderToolbar();updateHUD();if(RELEASE>=20&&atRunLimit())openRunDialog("limit");else checkThreeStarPrompt()}
 function showMenu(){
  closeDailyPicker(false);
- runEpoch++;closeSettings(false);closeHint(false);closeThreeStarPrompt();
+ runEpoch++;closeRunDialog();closeSettings(false);closeHint(false);closeThreeStarPrompt();$("game").inert=false;
  updateBrand();resetScene();
  if(mode==="free")saveFree();
  $("game").style.display="none";$("menu").style.display="";setAmbient(false);
@@ -475,11 +515,11 @@ function fillLang(sel){sel.innerHTML=LANGS.map(l=>`<option value="${l}">${LANGNA
   if($("game").style.display==="block"){const keepSettings=settingsOpen,tile=preview?[preview.x,preview.y]:inspectedTile;if(keepSettings)closeSettings(false);preview=null;renderToolbar();updateHUD();if(tile)showPreview(...tile);if(keepSettings)openSettings()}else showMenu()}}
 // board click -> iso inverse
 cv.addEventListener("pointerdown",e=>{
- if(over||pausedByHost||hintOpen||settingsOpen||e.button>0)return;const r=cv.getBoundingClientRect();
+ if(over||pausedByHost||hintOpen||settingsOpen||runDialog||threeStarPromptOpen||e.button>0)return;const r=cv.getBoundingClientRect();
  const px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
  const {tw,th,cx:ox,cy:oy}=iso(0,0,N);
  const dx=(px-ox)/(tw/2),dy=(py-oy)/(th/2);
- const x=Math.round((dx+dy)/2),y=Math.round((dy-dx)/2);
+ const hit=hitWorldTile(px,py);const [x,y]=hit||[Math.round((dx+dy)/2),Math.round((dy-dx)/2)];keyboardTile=[x,y];
  if(x<0||y<0||x>=N||y>=N)return;
  if(preview&&preview.x===x&&preview.y===y){confirmPlace();return}
  showPreview(x,y)});
@@ -497,7 +537,29 @@ cv.addEventListener("keydown",e=>{
 
 $("emptyBtn").onclick=findEmpty;
 $("confirmBtn").onclick=confirmPlace;
-$("cancelBtn").onclick=()=>{preview=null;inspectedTile=null;locatedTile=null;$("previewBar").classList.remove("show");resetEcoFeedback()};
+$("cancelBtn").onclick=cancelPreview;
+$("undoBtn").onclick=undoPlacement;
+$("restartBtn").onclick=()=>openRunDialog("restart");
+$("runSafe").onclick=()=>{if(runDialog==="limit")undoPlacement();else{closeRunDialog();$("board").focus?.()}};
+$("runAccept").onclick=()=>{const kind=runDialog;closeRunDialog();if(kind==="restart"){const id=missionId;clearChallenge(id);startGame("challenge",id);$("board").focus?.()}else if(kind==="limit")endChallenge()};
+function modalKeyTarget(){return runDialog?$("runModal"):threeStarPromptOpen?$("threeStarModal"):$("endModal").classList.contains("show")?$("endModal"):null}
+function guardedKeyboard(e){
+ const modal=modalKeyTarget(),activate=e.key==="Enter"||e.key===" "||e.code==="Space";
+ if(activate&&(modal||Date.now()<keyGuardUntil||e.repeat)){
+  e.preventDefault();e.stopImmediatePropagation?.();
+  if(e.type==="keydown"&&modal&&!e.repeat&&Date.now()>=keyGuardUntil){
+   const b=document.activeElement;if(b?.tagName==="BUTTON"&&!b.disabled&&modal.contains?.(b))b.click();
+  }return;
+ }
+ if(e.type!=="keydown")return;
+ if(modal&&e.key==="Tab"){const btns=Array.from(modal.querySelectorAll?.("button:not([disabled])")||[]);if(btns.length){e.preventDefault();e.stopImmediatePropagation?.();const i=btns.indexOf(document.activeElement);btns[(i<0?(e.shiftKey?btns.length-1:0):(i+(e.shiftKey?-1:1)+btns.length)%btns.length)].focus?.()}return}
+ if(e.key==="Escape"){
+  if(runDialog==="restart"){e.preventDefault();closeRunDialog();$("board").focus?.()}
+  else if(!modal&&!hintOpen&&!settingsOpen&&$("game").style.display==="block"&&preview){e.preventDefault();cancelPreview();$("board").focus?.()}
+ }
+}
+document.addEventListener("keydown",guardedKeyboard,true);
+document.addEventListener("keyup",guardedKeyboard,true);
 $("btnChallenge").onclick=()=>renderMissionPicker();
 $("missionClose").onclick=()=>{if(RELEASE>=19&&worldMapCleanup)worldMapCleanup();$("missionModal").classList.remove("show");if(RELEASE>=20){$("worldEndTitle").hidden=true;startRender()}};
 $("missionModal").addEventListener("click",e=>{if(e.target.id==="missionModal")$("missionClose").onclick()});
@@ -527,4 +589,4 @@ window.addEventListener("pageshow",resumeGame);
 setupUiIcons();setupHintControls();setupDailyControls();setupAlbumControls();
 fillLang($("langSel"));fillLang($("langSelMenu"));
 document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
-$("ver").textContent="v0."+RELEASE;persist();showMenu();startRender();
+$("ver").textContent="v0."+RELEASE+(RELEASE===20?".1":"");persist();showMenu();startRender();

@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sproutweave 生息之島</title>
-<link rel="stylesheet" href="style.css?v=2000">
+<link rel="stylesheet" href="style.css?v=2001">
 </head><body>
 <div id="app">
  <section id="menu" aria-label="Main menu">
@@ -22,6 +22,7 @@
    <span class="pill score" id="scorePill" aria-live="polite"></span><span class="pill" id="turnPill"></span>
    <span class="pill" id="questPill"></span>
    <span style="flex:1"></span>
+   <button class="run-control" id="undoBtn" type="button" hidden></button><button class="run-control" id="restartBtn" type="button" hidden></button>
    <button class="iconbtn" id="soundBtn" title="sound"></button>
    <button class="iconbtn" id="guideBtn" type="button"></button>
    <button class="iconbtn" id="homeBtn" type="button"></button>
@@ -49,14 +50,15 @@
   </div>
  </section>
 </div>
-<div id="ver">v0.20</div>
+<div id="ver">v0.20.1</div>
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="card hint-card"><div class="hint-head"><h2 id="settingsTitle"></h2><button id="settingsCloseX" class="ghost" type="button">×</button></div><label id="languageLabel" for="langSel"></label><select id="langSel"></select><div class="settings-season"><div><strong id="seasonLabel"></strong><small id="seasonDescription"></small></div><button id="seasonBtn" type="button"></button></div><button id="settingsClose" class="hint-close" type="button"></button></div></div>
 <div class="modal" id="hintModal" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><div class="card hint-card"><div class="hint-head"><h2 id="hintTitle"></h2><button id="hintCloseX" class="ghost" aria-label="Close">×</button></div><div id="hintBody"></div><button id="hintAtlas" class="ghost" hidden></button><button id="hintClose" class="hint-close"></button></div></div>
 <div class="modal" id="guideModal"><div class="card" id="guideCard"></div></div>
-<div class="modal" id="endModal"><div class="card" id="endCard"></div></div>
+<div class="modal" id="endModal" role="dialog" aria-modal="true"><div class="card" id="endCard"></div></div>
+<div class="modal" id="runModal" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="runTitle"><div class="card three-star-card"><h2 id="runTitle"></h2><p id="runBody"></p><p class="keyboard-help" id="runKeys"></p><div class="three-star-actions"><button id="runSafe" type="button" class="ghost"></button><button id="runAccept" type="button"></button></div></div></div>
 <div class="modal" id="threeStarModal" role="alertdialog" aria-modal="true" aria-labelledby="threeStarTitle" aria-describedby="threeStarBody"><div class="card three-star-card">
  <div class="result-stars" aria-hidden="true">★★★</div><h2 id="threeStarTitle"></h2><p id="threeStarLevel"></p><p id="threeStarBody"></p>
- <div class="three-star-actions"><button id="threeStarNext" type="button"></button><button id="threeStarKeep" type="button" class="ghost"></button></div>
+ <p class="keyboard-help" id="threeStarKeys"></p><div class="three-star-actions"><button id="threeStarNext" type="button"></button><button id="threeStarKeep" type="button" class="ghost"></button></div>
  </div></div>
 <div class="modal" id="missionModal"><div class="card mission-card"><button id="worldHeaderClose" type="button" hidden>×</button><h2 id="missionTitle"></h2><p id="missionIntro"></p><div id="campaignSummary"></div><button id="worldBack" class="ghost" type="button" hidden></button><div id="worldDetail" hidden></div><div id="campaignTabs"></div><div id="worldToolbar" hidden><span id="worldHint"></span><div id="worldActions"><button id="worldMotion" type="button" hidden></button><button id="worldExport" type="button" hidden></button><button id="worldCurrent" type="button"></button></div><span id="worldExportStatus" role="status"></span></div><p id="campaignWarn" hidden></p><div id="missionList"></div><button class="ghost" id="missionClose"></button><div id="worldEndTitle" role="dialog" aria-modal="true" hidden></div></div></div>
 <div class="modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyTitle"><div class="card daily-card">
@@ -69,20 +71,20 @@
  <div id="albumDetail" hidden><canvas id="albumCanvas" width="760" height="590"></canvas><h3 id="albumIslandTitle"></h3><div id="albumStats"></div><div id="albumHabitats"></div><div class="album-actions"><button id="albumExport" type="button"></button><button id="albumRemove" class="ghost" type="button" hidden></button></div></div></div>
  <p id="albumEmpty" hidden></p><button class="ghost" id="albumClose" type="button"></button></div>
 </div>
-<script src="release.js?v=2000"></script>
-<script src="levels.js?v=2000"></script>
-<script src="progression.js?v=2000"></script>
-<script src="daily.js?v=2000"></script>
-<script src="ecology.js?v=2000"></script>
-<script src="terrain-ui.js?v=2000"></script>
-<script src="event-ui.js?v=2000"></script>
-<script src="eco-ui.js?v=2000"></script>
-<script src="world-map.js?v=2000"></script>
-<script src="campaign-ui.js?v=2000"></script>
-<script src="daily-ui.js?v=2000"></script>
-<script src="hint-ui.js?v=2000"></script>
-<script src="ui-icons.js?v=2000"></script>
-<script src="scene.js?v=2000"></script>
-<script src="album.js?v=2000"></script>
-<script src="game.js?v=2000"></script>
+<script src="release.js?v=2001"></script>
+<script src="levels.js?v=2001"></script>
+<script src="progression.js?v=2001"></script>
+<script src="daily.js?v=2001"></script>
+<script src="ecology.js?v=2001"></script>
+<script src="terrain-ui.js?v=2001"></script>
+<script src="event-ui.js?v=2001"></script>
+<script src="eco-ui.js?v=2001"></script>
+<script src="world-map.js?v=2001"></script>
+<script src="campaign-ui.js?v=2001"></script>
+<script src="daily-ui.js?v=2001"></script>
+<script src="hint-ui.js?v=2001"></script>
+<script src="ui-icons.js?v=2001"></script>
+<script src="scene.js?v=2001"></script>
+<script src="album.js?v=2001"></script>
+<script src="game.js?v=2001"></script>
 </body></html>

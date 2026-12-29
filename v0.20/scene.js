@@ -147,21 +147,70 @@ function terrain(c,b,n,ss,stage,hero=false,eco=null,land=null){
  // Shoreline white water accents.
  if(!shaped){const coast=expand(1.07,depth+4);c.strokeStyle="#d4eee0b0";c.lineWidth=2.5;c.beginPath();c.moveTo(...coast[3]);c.quadraticCurveTo(coast[2][0]-90,coast[2][1]-36,coast[2][0],coast[2][1]);c.quadraticCurveTo(coast[2][0]+90,coast[2][1]-36,coast[1][0],coast[1][1]);c.stroke();}
 }
+// Hit regions follow the same painter order and sprite geometry as the artwork.
+let worldHits=[],recordTile=null;
+const alphaMasks=new WeakMap();
+function spriteMask(im){
+ if(alphaMasks.has(im))return alphaMasks.get(im);
+ let mask=null;
+ try{const cv=document.createElement("canvas");cv.width=cv.height=64;const c=cv.getContext("2d",{willReadFrequently:true});c.drawImage(im,0,0,64,64);mask=c.getImageData(0,0,64,64).data}catch(e){}
+ alphaMasks.set(im,mask);return mask;
+}
+function addWorldHit(x,y,w,h,im=null,angle=0,center=false){
+ if(recordTile)worldHits.push({tile:recordTile,x,y,w,h,im,angle,center});
+}
+function hitWorldTile(px,py){
+ // The empty-tile locator's visible marker always takes precedence.
+ if(locatedTile){const q=iso(...locatedTile,N);if(Math.abs(px-q.cx)/(q.tw*.44)+Math.abs(py-q.cy)/(q.th*.44)<=1)return locatedTile}
+ if(mode==="challenge"&&selectedType()!=="bulldoze"){
+  const empty=emptyTiles();if(empty.length<=8)for(const tile of empty){const q=iso(...tile,N);if(Math.hypot(px-q.cx,py-q.cy)<=11)return tile}
+ }
+ // Re-tapping an active preview's highlighted centre must confirm it.
+ if(preview){const q=iso(preview.x,preview.y,N);if(Math.hypot(px-q.cx,py-q.cy)<=12)return [preview.x,preview.y]}
+ for(let i=worldHits.length-1;i>=0;i--){
+  const r=worldHits[i];const dx=px-r.x,dy=py-r.y,co=Math.cos(r.angle),si=Math.sin(r.angle);
+  const u=(dx*co+dy*si)/r.w+.5,v=(-dx*si+dy*co)/r.h+(r.center?.5:1);
+  if(u<0||u>=1||v<0||v>=1)continue;
+  const mask=r.im?spriteMask(r.im):null;
+  if(mask&&mask[(Math.floor(v*64)*64+Math.floor(u*64))*4+3]<80)continue;
+  if(!mask&&r.center&&Math.pow((u-.5)*2,2)+Math.pow((v-.5)*2,2)>1)continue;
+  return r.tile;
+ }
+ return null;
+}
+function lakeCovered(b,n,x,y){
+ // Foreground neighbours have a higher painter depth and can cover this lake.
+ for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++){
+  if(dx+dy<=0||Math.abs(dx-dy)>1||Math.abs(dx)+Math.abs(dy)>3)continue;
+  if(["tree","house","rock","lookout","orchard"].includes(b[y+dy]?.[x+dx]))return true;
+ }
+ return false;
+}
+function drawLakeMarkers(c,b,n,ec,record=false){
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  if(b[y][x]!=="lake"||ec?.dry.has(x+","+y)||!lakeCovered(b,n,x,y))continue;
+  const q=iso(x,y,n),r=q.tw*.14,h=q.tw*.095;
+  c.save();ellipse(c,q.cx,q.cy,r+2,h+2,"#123e47");ellipse(c,q.cx,q.cy,r,h,"#c9f6ed");ellipse(c,q.cx,q.cy,r-2,h-2,"#348caa");
+  c.strokeStyle="#d8fcf5";c.lineWidth=1.5;c.beginPath();c.moveTo(q.cx-r*.55,q.cy);c.quadraticCurveTo(q.cx,q.cy-h*.55,q.cx+r*.55,q.cy);c.stroke();c.restore();
+  if(record){recordTile=[x,y];addWorldHit(q.cx,q.cy,(r+2)*2,(h+2)*2,null,0,true);recordTile=null}
+ }
+}
 function sourceSprite(type,ss){return S[type==="tree"&&ss===0?"blossom":type]}
 function sprite(c,type,x,y,w,h,ss,alpha=1,flip=1,angle=0){
  const im=sourceSprite(type,ss);
  c.save();c.globalAlpha=alpha;c.translate(x,y);c.scale(flip,1);if(angle)c.rotate(angle);
- if(im&&im.complete&&im.naturalWidth){const a=im.naturalWidth/im.naturalHeight;let ww=w,hh=ww/a;if(hh>h){hh=h;ww=hh*a}c.drawImage(im,-ww/2,-hh,ww,hh)}
+ if(im&&im.complete&&im.naturalWidth){const a=im.naturalWidth/im.naturalHeight;let ww=w,hh=ww/a;if(hh>h){hh=h;ww=hh*a}c.drawImage(im,-ww/2,-hh,ww,hh);addWorldHit(x,y,ww,hh,im,angle)}
  else if(type==="tree"){const g=c.createLinearGradient(-w/2,-h,w/2,0);g.addColorStop(0,"#b8cf78");g.addColorStop(1,"#437c49");c.fillStyle="#826344";c.fillRect(-w*.07,-h*.60,w*.14,h*.60);ellipse(c,0,-h*.62,w*.43,h*.34,g)}
  else if(type==="house"){fillPoly(c,[[-w*.42,0],[-w*.42,-h*.55],[w*.42,-h*.55],[w*.42,0]],"#e5c99a");fillPoly(c,[[-w*.48,-h*.53],[0,-h],[w*.48,-h*.53]],"#bc7851")}
  else ellipse(c,0,-h*.22,w*.42,h*.22,type==="rock"?"#969f82":type==="flower"?"#f8be92":"#f7eed5");
+ if(!im||!im.complete||!im.naturalWidth)addWorldHit(x,y,w,h,null,angle);
  c.restore()
 }
 function drawObject(c,type,q,ss,age,ghost=false,phase=0,pop=1,evolved=false){
  const {cx,cy,tw,th}=q;
  if(type==="lake"){if(ghost){c.save();c.globalAlpha=.7;diamond(c,cx,cy,tw*.85,th*.84,"#469e9b","#c8f0c6");c.restore()}return}
  if(!type||type==="bulldoze")return;
- if(SPECIAL_TYPES.includes(type)){c.save();c.globalAlpha=ghost?.64:1;c.translate(cx,cy+th*.09);c.scale(tw/100*pop,tw/100*pop);drawSpecialObject(c,type);c.restore();return;}
+ if(SPECIAL_TYPES.includes(type)){c.save();c.globalAlpha=ghost?.64:1;c.translate(cx,cy+th*.09);c.scale(tw/100*pop,tw/100*pop);drawSpecialObject(c,type);c.restore();addWorldHit(cx,cy+th*.09,tw*.75,tw*.65);return;}
  const scale=type==="tree"?clamp(.64+age*.12,.70,1)*(evolved?1.13:1):1;
  const size={tree:[.92,1.04],flower:[.67,.48],house:[.78,.86],rock:[.72,.61]}[type]||[.65,.65];
  if(!ghost)ellipse(c,cx+tw*.05,cy+th*.11,tw*.31*scale,th*.19*scale,"#24452b39");
@@ -174,7 +223,7 @@ function drawObject(c,type,q,ss,age,ghost=false,phase=0,pop=1,evolved=false){
 }
 function markPlaced(x,y,type){spawnFX.set(x+","+y,{at:worldTime,type});if(spawnFX.size>16)spawnFX.delete(spawnFX.keys().next().value)}
 function markExpansion(){expansionAt=worldTime;sceneKey="";wildRevision=-1}
-function resetScene(){sceneKey="";wildRevision=-1;creatures=[];spawnFX.clear();worldAmbient=[];worldTime=0;expansionAt=-99999;menuDrawAt=0; if(typeof bannerQueue!=="undefined"){clearTimeout(bannerTimer);bannerQueue=[];bannerBusy=false;document.getElementById("banner").classList.remove("show")}}
+function resetScene(){worldHits=[];recordTile=null;sceneKey="";wildRevision=-1;creatures=[];spawnFX.clear();worldAmbient=[];worldTime=0;expansionAt=-99999;menuDrawAt=0; if(typeof bannerQueue!=="undefined"){clearTimeout(bannerTimer);bannerQueue=[];bannerBusy=false;document.getElementById("banner").classList.remove("show")}}
 function regions(b,n,type){const seen=new Set(),out=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=x+","+y;if(b[y][x]!==type||seen.has(k))continue;let region=[],q=[[x,y]];seen.add(k);while(q.length){let [a,d]=q.pop();region.push([a,d]);for(const [u,v] of neighbors(a,d,n)){const k=u+","+v;if(b[v][u]===type&&!seen.has(k)){seen.add(k);q.push([u,v])}}}out.push(region)}return out}
 function rebuildCreatures(){
  const prior=new Map(creatures.map(c=>[c.key,c]));const next=[],state=curScore(),has=state.has,ec=state.eco;
@@ -405,18 +454,21 @@ function drawWorld(dt){
  // Score preview is a layer, not a re-render of the board.
  if(preview){const q=iso(preview.x,preview.y,N);diamond(c,q.cx,q.cy,q.tw-2,q.th-2,preview.type==="bulldoze"?"#ef876b44":"#f8e8a66b","#fff5c2",2.5);
   if(preview.trig.length)for(const [x,y] of neighbors(preview.x,preview.y,N))if(board[y][x]){const r=iso(x,y,N);diamond(c,r.cx,r.cy,r.tw-5,r.th-5,"#cdee8630","#dff2b28a",1.8)}}
+ worldHits=[];recordTile=null;
  const list=[],young=[];
  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(board[y][x]&&board[y][x]!=="lake")list.push({d:x+y,x,y,type:board[y][x]});
  for(const a of creatures){updateCreature(a,dt);if(a.id==="fawn"||a.id==="duckling")young.push(a);else list.push({d:a.x+a.y+.08,a})}
  if(preview&&preview.type!=="bulldoze")list.push({d:preview.x+preview.y+.04,x:preview.x,y:preview.y,type:preview.type,ghost:true});
  list.sort((a,b)=>a.d-b.d);
  for(const o of list){
-  if(o.a){drawCreature(c,o.a,N,season,worldTime);continue}
+  if(o.a){recordTile=null;drawCreature(c,o.a,N,season,worldTime);continue}
   const fx=spawnFX.get(o.x+","+o.y),p=fx?clamp((worldTime-fx.at)/300,0,1):1;
   const pop=reduceMotion?1:p<1?.70+.30*(1-Math.pow(1-p,3))+.12*Math.sin(p*Math.PI):1;
   if(fx&&p>=1)spawnFX.delete(o.x+","+o.y);
+  recordTile=[o.x,o.y];
   drawObject(c,o.type,iso(o.x,o.y,N),season,o.ghost?3:ages[o.y][o.x]||1,o.ghost,worldTime,pop,!o.ghost&&(!!state.eco?.ancient.has(o.x+","+o.y)||!!state.eco?.matured?.forest.has(o.x+","+o.y)||!!state.eco?.matured?.flowers.has(o.x+","+o.y)||!!state.eco?.matured?.homes.has(o.x+","+o.y)));
  }
+ recordTile=null;
  // Small juveniles are drawn at their habitat feet after the larger sprites.
  for(const a of young)drawCreature(c,a,N,season,worldTime);
  if(preview&&preview.type==="bulldoze"){const q=iso(preview.x,preview.y,N);c.strokeStyle="#ee806b";c.lineWidth=5;c.lineCap="round";c.beginPath();c.moveTo(q.cx-10,q.cy-10);c.lineTo(q.cx+10,q.cy+10);c.moveTo(q.cx+10,q.cy-10);c.lineTo(q.cx-10,q.cy+10);c.stroke()}
@@ -434,7 +486,11 @@ function drawWorld(dt){
  if(darkness>.01){c.fillStyle="rgba(26,50,75,"+darkness+")";c.fillRect(0,0,760,590);if(darkness>.09)for(let i=0;i<6;i++)sparkle(c,100+seed(i,5)*560,180+seed(i,2)*250,2.5,"#fff2a3",.3+.3*Math.sin(worldTime*.005+i))}
  drawFx(c,now);
  drawEcology(c,state.eco);
+ drawLakeMarkers(c,board,N,state.eco,true);
  drawTileFinder(c);
+ // A preview/inspection footprint remains visible even with ecology overlay off.
+ const selected=preview?[preview.x,preview.y]:inspectedTile;
+ if(selected){const q=iso(...selected,N);diamond(c,q.cx,q.cy,q.tw*.90,q.th*.90,null,"#264438",4);diamond(c,q.cx,q.cy,q.tw*.90,q.th*.90,null,"#ffe28b",2)}
 }
 function frame(ts){
  rafId=0;

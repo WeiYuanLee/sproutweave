@@ -87,6 +87,7 @@ function paintIslandSnapshot(canvas,s,id){
  draw.sort((a,b)=>a.d-b.d);
  for(const o of draw){if(o.a)drawCreature(c,o.a,s.n,s.season,0);else drawObject(c,o.type,iso(o.x,o.y,s.n),s.season,Number.isFinite(s.ages?.[o.y]?.[o.x])?Math.max(0,Math.min(10,s.ages[o.y][o.x])):3,false,0,1,(!!ec?.ancient.has(o.x+","+o.y)||!!ec?.matured?.forest.has(o.x+","+o.y)||!!ec?.matured?.flowers.has(o.x+","+o.y)||!!ec?.matured?.homes.has(o.x+","+o.y)))}
 
+ drawLakeMarkers(c,s.board,s.n,ec);
 }
 function renderAlbumDetail(id){
  albumSelected=id;albumRemovePending=false;

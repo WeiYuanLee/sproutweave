@@ -45,7 +45,7 @@ function closeThreeStarPrompt(){
 function continueThreeStar(){
  if(!threeStarPromptOpen)return;
  threeStarPromptSeen=true;
- closeThreeStarPrompt();saveChallenge();$("board").focus?.();
+ closeThreeStarPrompt();guardKeys();saveChallenge();$("board").focus?.();
 }
 function checkThreeStarPrompt(){
  if(mode!=="challenge"||over||threeStarPromptOpen||threeStarPromptSeen||missionStars(missionId,curScore().eco)!==3)return;
@@ -58,7 +58,7 @@ function checkThreeStarPrompt(){
  threeStarPromptOpen=true;
  $("game").inert=true;
  $("threeStarModal").classList.add("show");
- $("threeStarNext").focus?.();
+ $("threeStarKeys").textContent=patchText()[7];guardKeys();$("threeStarKeep").focus?.();
 }
 for(const [lang,copy] of Object.entries(TERRAIN_COPY))CAMPAIGN[lang].titles.push(...copy.titles);
 for(const [lang,copy] of Object.entries(EVENT_COPY))CAMPAIGN[lang].titles.push(...copy.titles);
