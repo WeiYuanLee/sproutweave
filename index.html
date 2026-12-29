@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sproutweave 生息之島</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=061">
 </head><body>
 <div id="app">
  <section id="menu" aria-label="Main menu">
@@ -29,14 +29,14 @@
   <div id="levelbar"><div id="levelfill"></div></div>
   <div id="stageLine"></div>
   <div class="play-layout"><div id="boardWrap"><canvas id="board" width="760" height="590" aria-label="Interactive island" tabindex="0"></canvas><div id="banner" aria-live="polite"></div></div>
-  <aside id="buildPanel"><div id="buildHint"></div><div id="previewBar"><span class="delta" id="pvDelta"></span><span id="pvText"></span><span style="flex:1"></span>
+  <aside id="buildPanel"><div id="buildHint"></div><button id="emptyBtn" type="button" hidden></button><div id="previewBar"><span class="delta" id="pvDelta"></span><span id="pvText"></span><span style="flex:1"></span>
    <button id="confirmBtn"></button><button id="cancelBtn"></button></div>
   <div id="toolbar"></div></aside></div>
  </section>
 </div>
-<div id="ver">v0.6</div>
+<div id="ver">v0.6.1</div>
 <div class="modal" id="guideModal"><div class="card" id="guideCard"></div></div>
 <div class="modal" id="endModal"><div class="card" id="endCard"></div></div>
-<script src="scene.js"></script>
-<script src="game.js"></script>
+<script src="scene.js?v=061"></script>
+<script src="game.js?v=061"></script>
 </body></html>

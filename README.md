@@ -23,3 +23,7 @@ Keeps `sproutweave-save` localStorage format. No breaking score-rule changes.
 Desktop and mobile target 60 FPS; adaptive quality reduces decorative effects if sustained frame pacing worsens.
 Append `?debug=1` to the URL to display draw FPS, RAF FPS, average render CPU time, and adaptive quality mode.
 YouTube Playables SDK integration and physical iOS/Android measurements are future validation tasks.
+
+### v0.6.1 — Empty tile finder
+- The last eight unoccupied cells receive a high-contrast, top-most marker. The finder button selects the next empty cell directly for confirmation; it never places an item automatically.
+- In-progress challenges now resume from a separate local storage key, including tile layout, score bonus, season, and available choices. Completed challenges clear the saved session. Previous versions did not save active challenges, so an already-open legacy session cannot be migrated on reload.

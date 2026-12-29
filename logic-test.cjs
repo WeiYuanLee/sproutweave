@@ -3,7 +3,7 @@ const canvasCtx=new Proxy({}, {get(t,k){if(k==="createLinearGradient"||k==="crea
 function el(id){return{style:{},className:"",classList:{add(){},remove(){},contains(){return false}},children:[],getContext(){return canvasCtx},appendChild(e){this.children.push(e)},setAttribute(){},addEventListener(){},innerHTML:"",textContent:"",getBoundingClientRect(){return {left:0,top:0,width:760,height:590}}}}
 const els=new Map(),get=id=>{if(!els.has(id))els.set(id,el(id));return els.get(id)};
 const storage=new Map([["sproutweave-save",JSON.stringify({best:1690,lang:"zh",sound:false,disc:["forest"],animals:[],ach:[],free:null})]]);
-const context=vm.createContext({console,Date,Math,performance,Image:class{constructor(){this.complete=false}},matchMedia:()=>({matches:false}),document:{getElementById:get,createElement:el,documentElement:{lang:""},hidden:false,addEventListener(){},querySelector(){return null}},window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
+const context=vm.createContext({console,Date,Math,performance,Image:class{constructor(){this.complete=false}},matchMedia:()=>({matches:false}),document:{getElementById:get,createElement:el,documentElement:{lang:""},hidden:false,addEventListener(){},querySelector(){return null}},window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
 vm.runInContext(fs.readFileSync('scene.js','utf8'),context);
 vm.runInContext(fs.readFileSync('game.js','utf8'),context);
 function run(s){return vm.runInContext(s,context)}
@@ -23,4 +23,30 @@ run('selTool="bulldoze";showPreview(1,1);confirmPlace();drawWorld(16.67)');asser
 run('showMenu();startGame("challenge")');
 for(let i=0;i<70&&!run('over');i++){run('(()=>{const i=board.flat().findIndex(v=>!v);if(i>=0){selTool=0;showPreview(i%N,Math.floor(i/N));confirmPlace();drawWorld(16.67)}})()');assert.equal(run('new Set(choices).size'),3);assert.equal(run('curScore().score'),run('scoreOf(board,N,bonusScore).score'));}
 assert.equal(run('over'),true);assert.equal(run('board.flat().every(Boolean)'),true);
+// Regression: the only empty tile is surrounded by mature trees.
+assert.equal(storage.has("sproutweave-challenge-v1"),false);
+run('startGame("challenge");N=8;board=Array.from({length:8},()=>Array(8).fill("tree"));board[3][3]=null;ages=Array.from({length:8},()=>Array(8).fill(20));bonusScore=40;turn=63;actions=63;choices=["lake","rock","tree"];selTool=0;invalidateBoard();saveChallenge();updateHUD();drawWorld(16.67)');
+assert.equal(run('emptyTiles().length'),1);
+assert.equal(get("emptyBtn").hidden,false);
+assert.ok(get("emptyBtn").textContent.includes("1"));
+const beforeResume=run('JSON.stringify({N,board,choices,selTool,bonusScore,turn,season})');
+// Fresh page boot with the same storage, not just returning to the menu.
+const reloaded=vm.createContext({...context,window:{addEventListener(){}},document:context.document});
+vm.runInContext(fs.readFileSync('scene.js','utf8'),reloaded);
+vm.runInContext(fs.readFileSync('game.js','utf8'),reloaded);
+assert.ok(get("btnChallenge").textContent.includes("繼續挑戰"));
+vm.runInContext('startGame("challenge")',reloaded);
+assert.equal(vm.runInContext('JSON.stringify({N,board,choices,selTool,bonusScore,turn,season})',reloaded),beforeResume);
+run('showMenu();startGame("challenge")');
+assert.equal(run('JSON.stringify({N,board,choices,selTool,bonusScore,turn,season})'),beforeResume);
+run('findEmpty();drawWorld(16.67)');
+assert.equal(run('preview.x+"," + preview.y'),"3,3");
+assert.equal(run('turn'),63);
+run('confirmPlace();drawWorld(16.67)');
+assert.equal(run('board[3][3]'),"lake");
+assert.equal(run('turn'),64);
+assert.equal(run('over'),true);
+assert.equal(get("emptyBtn").hidden,true);
+assert.equal(storage.has("sproutweave-challenge-v1"),false);
+console.log("PASS: hidden final tile, locate preview, resume existing round, confirm and conclude at 64/64, clear saved challenge.");
 console.log("PASS: 300 unique choice draws, 8 combo logic, free build/save restore, expansion, demolition, score cache parity, full challenge and render smoke test.");console.log("Final:",run('JSON.stringify({N,score:curScore().score,turn,over})'));

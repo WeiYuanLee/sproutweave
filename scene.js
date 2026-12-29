@@ -227,6 +227,27 @@ function drawFx(c,now){
  floaters=floaters.filter(f=>now-f.t0<1300).slice(-8);for(const f of floaters){const p=(now-f.t0)/1300;c.save();c.globalAlpha=Math.min(1,(1-p)*2.2);c.font="800 25px system-ui";c.textAlign="center";c.lineWidth=5;c.strokeStyle="#254c37";c.strokeText(f.text,f.x,f.y-32*p);c.fillStyle="#fff2ba";c.fillText(f.text,f.x,f.y-32*p);c.restore()}
  if(eventFx){const p=(now-eventFx.t0)/2200;if(p>=1)eventFx=null;else if(p>=0&&!reduceMotion){for(let i=0;i<8;i++){const x=(seed(i,11)*760+p*90)%760,y=seed(i,99)*200+p*80;sparkle(c,x,y,3+seed(i,71)*6,"#fff3b0",Math.sin(p*Math.PI)*.75)}}}
 }
+// Top-most markers deliberately render above trees, roofs and animals.
+function drawTileFinder(c){
+ if(mode!=="challenge"||over)return;
+ const tiles=emptyTiles();
+ const marked=tiles.length<=8?tiles:locatedTile?[locatedTile]:[];
+ c.save();c.lineJoin="round";
+ for(const [x,y] of marked){
+  const q=iso(x,y,N),selected=preview&&preview.x===x&&preview.y===y;
+  const focused=locatedTile&&locatedTile[0]===x&&locatedTile[1]===y;
+  diamond(c,q.cx,q.cy,q.tw*.88,q.th*.88,"#f9d66a33","#173a2c",5);
+  diamond(c,q.cx,q.cy,q.tw*.88,q.th*.88,null,"#ffe18b",2.6);
+  const r=selected||focused?12:9;
+  ellipse(c,q.cx,q.cy,r+2,r+2,"#123a30");
+  ellipse(c,q.cx,q.cy,r,r,"#ffe18b");
+  c.strokeStyle="#163d30";c.lineWidth=2.5;c.lineCap="round";c.beginPath();
+  if(selected){c.moveTo(q.cx-5,q.cy);c.lineTo(q.cx-1,q.cy+4);c.lineTo(q.cx+6,q.cy-5)}
+  else{c.moveTo(q.cx-4,q.cy);c.lineTo(q.cx+4,q.cy);c.moveTo(q.cx,q.cy-4);c.lineTo(q.cx,q.cy+4)}
+  c.stroke();
+ }
+ c.restore();
+}
 function drawWorld(dt){
  const c=worldCtx,now=Date.now(),state=curScore(),stage=stageOf(state.score);
  const k=[boardRevision,N,season,stage].join(":");
@@ -256,6 +277,7 @@ function drawWorld(dt){
  const darkness=reduceMotion?0:Math.max(0,Math.sin(worldTime/150000*6.283-1.6))*.18;
  if(darkness>.01){c.fillStyle="rgba(26,50,75,"+darkness+")";c.fillRect(0,0,760,590);if(darkness>.09)for(let i=0;i<6;i++)sparkle(c,100+seed(i,5)*560,180+seed(i,2)*250,2.5,"#fff2a3",.3+.3*Math.sin(worldTime*.005+i))}
  drawFx(c,now);
+ drawTileFinder(c);
 }
 function frame(ts){
  rafId=0;
