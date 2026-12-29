@@ -1,5 +1,5 @@
 "use strict";
-// Contextual guidance is on demand; the primary actionable rule remains visible.
+// Every actionable goal rule is visible. Extra guidance is on demand.
 const HINT_COPY={
  zh:{status:"生態詳情",hint:"提示",next:"下一步",primary:"主要",bonus:"額外",remaining:"剩餘 {n} 格",build:"點選格子預覽",remove:"點選物件預覽拆除",confirm:"確認後消耗 1 回合",freeConfirm:"確認放置或再點一次",control:"選擇下方物件 → 點格子預覽 → 再點一次或按確認。",keyboard:"鍵盤可使用方向鍵與 Enter。",details:"查看詳情",more:"＋{n} 項變化",fewMain:"剩 {n} 回合 · 優先達成主要目標",fewBonus:"剩 {n} 回合 · 還需一個額外目標",done:"已完成",goals:"達成條件",forecast:"天氣預報",selected:"目前選擇",change:"生態變化",season:"切換季節外觀",sound:"音效",guide:"生態圖鑑",home:"回主頁",emptyHelp:"定位可建造的空格",viewHelp:"顯示或隱藏生態標記",all:"全部完成",none:"無需處理"},
  en:{status:"Ecology details",hint:"Hint",next:"Next step",primary:"Main",bonus:"Bonus",remaining:"{n} empty",build:"Tap a tile to preview",remove:"Tap an object to preview removal",confirm:"Confirm to use 1 turn",freeConfirm:"Confirm or tap again",control:"Choose an item, tap a tile to preview, then tap again or confirm.",keyboard:"Keyboard: arrow keys and Enter.",details:"View details",more:"+{n} changes",fewMain:"{n} turns left · focus on the main goal",fewBonus:"{n} turns left · one more bonus goal",done:"Complete",goals:"How to achieve",forecast:"Weather forecast",selected:"Selected item",change:"Ecology changes",season:"Change seasonal appearance",sound:"Sound",guide:"Field guide",home:"Home",emptyHelp:"Locate a buildable tile",viewHelp:"Toggle habitat markers",all:"All complete",none:"No action needed"},
@@ -90,7 +90,6 @@ function setupHintControls(){
  $("settingsModal").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeSettings()}
   if(e.key==="Tab"){const buttons=[$("settingsCloseX"),$("langSel"),$("seasonBtn"),$("settingsClose")],i=buttons.indexOf(document.activeElement);e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus?.()}});
  $("goalGrid").addEventListener("click",e=>{const b=e.target.closest?.("[data-goal]");if(b)openGoalHint(Number(b.dataset.goal))});
- $("goalFocus").onclick=()=>{const idx=Number($("goalFocus").dataset?.goal);if(Number.isInteger(idx))openGoalHint(idx)};
  $("weatherPanel").addEventListener("click",e=>{if(e.target.closest?.("[data-hint]"))openWeatherHint()});
  $("statusBtn").onclick=openStatusHint;$("buildHelpBtn").onclick=openBuildHint;
  $("ecoNote").addEventListener("click",e=>{if(e.target.closest?.("[data-hint]"))openImpactHint()});

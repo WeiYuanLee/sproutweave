@@ -374,18 +374,19 @@ run('clearChallenge()');({run,get}=boot());assert.equal(run('readChallenge()'),n
 assert.equal(storage.get("sproutweave-save-v10"),v10record);assert.equal(storage.get("sproutweave-challenge-v10"),v10run);
 console.log("PASS: v0.10 records and active run import once, level37 unlocked from previous clears, stable version untouched.");
 
-// v0.11.1: priority instructions, progressive hints, settings and board-local empty count.
+// v0.11.2: all goal instructions visible, progressive hints, settings and board-local empty count.
 run('save.lang="zh";clearChallenge();save.missionRecords.level24={cleared:true,stars:3};startGame("challenge","level25")');
 assert.ok(get("stageLine").hidden);
 assert.equal(get("stageLine").textContent,"");
 assert.equal(get("boardEmpty").textContent,run('formatHint(hintText().remaining,emptyTiles().length)'));
 assert.ok(!get("emptyBtn").textContent.includes(String(run('emptyTiles().length'))));
-assert.equal(get("goalFocus").dataset.goal,"0");
-assert.ok(get("goalFocus").innerHTML.includes(run('ecoText().metrics.corridor[1]')));
-assert.ok(!get("goalFocus").hidden);
+assert.equal((get("goalGrid").innerHTML.match(/class="goal-rule"/g)||[]).length,3);
+assert.ok(get("goalGrid").innerHTML.includes(run('ecoText().metrics.corridor[1]')));
+assert.ok(/data-goal="0" class="goal[^"]* priority"/.test(get("goalGrid").innerHTML));
+for(const rule of JSON.parse(run('JSON.stringify(missionProgress(missionId,curScore().eco).map(g=>ecoText().metrics[g.key][1]))')))assert.ok(get("goalGrid").innerHTML.includes('<span class="goal-rule">'+rule+'</span>'));
 assert.ok(get("ecoNote").hidden);
 const boardBeforeHint=run('JSON.stringify({board,turn,eventHistory})');
-get("goalFocus").onclick();
+run("openGoalHint(0)");
 assert.equal(run('hintOpen'),true);
 assert.equal(get("game").inert,true);
 assert.ok(get("hintBody").innerHTML.includes(run('ecoText().metrics.corridor[1]')));
@@ -412,7 +413,8 @@ get("cancelBtn").onclick();
 for(const step of plans.level25)perform(...step);
 assert.equal(run('threeStarPromptOpen'),true);
 get("threeStarKeep").onclick();
-assert.equal(get("goalFocus").hidden,true);
+assert.ok(!get("goalGrid").innerHTML.includes(" priority"));
+assert.equal((get("goalGrid").innerHTML.match(/class="goal-rule"/g)||[]).length,3);
 assert.ok(get("ecoNote").innerHTML.includes("data-hint"));
 assert.ok((get("ecoNote").innerHTML.match(/class="impact-chip /g)||[]).length<=2);
 run('openImpactHint()');
@@ -433,10 +435,10 @@ get("hintClose").onclick();
 for(const lang of ["zh","en","ja","ko","es","fr"]){
  run('save.lang="'+lang+'";updateHUD();openGoalHint(0)');
  assert.ok(get("hintBody").innerHTML.includes(run('ecoText().metrics.droughtReady[1]')));
- assert.ok(get("goalFocus").innerHTML.includes(run('ecoText().metrics.droughtReady[1]')));
+ for(const rule of JSON.parse(run('JSON.stringify(missionProgress(missionId,curScore().eco).map(g=>ecoText().metrics[g.key][1]))')))assert.ok(get("goalGrid").innerHTML.includes('<span class="goal-rule">'+rule+'</span>'));
  assert.equal(get("boardEmpty").textContent,run('formatHint(hintText().remaining,emptyTiles().length)'));
  get("hintClose").onclick();
  run('openSettings()');assert.equal(get("settingsTitle").textContent,run('settingsText()[0]'));get("settingsClose").onclick();
 }
 run('startGame("free")');assert.ok(get("missionPanel").hidden);assert.ok(!get("stageLine").hidden);assert.ok(!get("stageLine").textContent.includes("×"));assert.ok(get("emptyBtn").hidden);
-console.log("PASS: compact HUD, board-local remaining cells, prominent actionable goals, hint/impact/weather dialogs, settings modal, nonmutating seasonal appearance and six locale checks.");
+console.log("PASS: compact HUD, board-local remaining cells, all three actionable goals visible, hint/impact/weather dialogs, settings modal, nonmutating seasonal appearance and six locale checks.");

@@ -1,9 +1,9 @@
-# Sproutweave 生息之島 — v0.11.1 dynamic ecology & interface preview
+# Sproutweave 生息之島 — v0.11.2 dynamic ecology & interface preview
 
 The stable root remains at v0.10. All archived releases, including the v0.10 preview, are unchanged.
 
-## Interface refinement (v0.11.1)
-The island is prioritized in the responsive layout. The HUD retains score and turn progress; remaining buildable cells appear beside the find-empty control. Challenge cards show compact names and progress; the next unfinished objective prominently displays its actionable rule. All goals, ecological state, weather rules, and detailed construction impacts have contextual tap/click hints. Immediate warnings appear only when relevant. Cosmetic spring/summer/autumn/winter appearance and language now live in Settings; appearance has no effect on ecology, weather, or turn progression. Gameplay, 42 levels, original assets, and v0.11 save keys are unchanged.
+## Interface refinement (v0.11.2)
+The island is prioritized in the responsive layout. The HUD retains score and turn progress; remaining buildable cells appear beside the find-empty control. All three challenge cards display their actionable conditions in larger text than the short name, without requiring a click. The next unfinished goal is highlighted within its own card, with extra details available via its hint. All goals, ecological state, weather rules, and detailed construction impacts have contextual tap/click hints. Immediate warnings appear only when relevant. Cosmetic spring/summer/autumn/winter appearance and language now live in Settings; appearance has no effect on ecology, weather, or turn progression. Gameplay, 42 levels, original assets, and v0.11 save keys are unchanged.
 
 ## Campaign
 42 authored 6×6 levels, seven pages of six levels, and 126 possible stars. Levels 1–36 retain their rules and deterministic offer decks. Levels 37–42 introduce dynamic ecological events in the same ordered challenge campaign. Clearing level 36 unlocks level 37. Each level has one main and two bonus objectives; complete the main plus at least one bonus to pass. The three-star decision dialog, replay, free build, and automatic save remain.

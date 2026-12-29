@@ -74,16 +74,13 @@ function ecoGoals(after=null){
  const u=ecoText(),c=campaignText(),h=hintText(),now=curScore().eco,progress=missionProgress(missionId,now),shown=after?missionProgress(missionId,after):progress,stars=missionStars(missionId,now);
  $("missionName").textContent=missionTitle(missionId);$("missionCount").textContent="★ "+stars+"/3";
  $("statusBtn").title=h.status;$("statusBtn").setAttribute("aria-label",h.status);
+ const focus=progress.findIndex((g,i)=>!g.done||!shown[i].done);
  $("goalGrid").innerHTML=progress.map((g,i)=>{
   const next=shown[i],diff=next.value-g.value,good=g.op==="max"?diff<0:diff>0,cls=next.done?" done":diff?(good?" improve":" regress"):"";
   const value=g.value+(diff?' <span class="goal-change '+(good?"positive":"negative")+'">→ '+next.value+'</span>':"");
   const rule=u.metrics[g.key][1],rank=i===0?c.main:c.bonus;
-  return '<button type="button" data-goal="'+i+'" class="goal'+cls+(i===0?' required':'')+'" aria-label="'+rank+' · '+u.metrics[g.key][0]+' · '+rule+'" title="'+rule+'"><span class="goal-rank">'+(i===0?'◆ '+h.primary:h.bonus)+'</span><span class="goal-label">'+u.metrics[g.key][0]+'</span><strong>'+value+'<small> '+(g.op==="max"?"≤":"/")+' '+g.target+'</small></strong><span class="goal-help" aria-hidden="true">'+(next.done?"✓":"?")+'</span><span class="goal-track"><i style="width:'+(g.op==="max"?(next.done?100:0):Math.min(100,next.value/g.target*100))+'%;"></i></span></button>'
+  return '<button type="button" data-goal="'+i+'" class="goal'+cls+(i===0?' required':'')+(i===focus?' priority':'')+'" aria-label="'+rank+' · '+u.metrics[g.key][0]+' · '+rule+' · '+g.value+' '+(g.op==="max"?"≤":"/")+' '+g.target+' · '+h.hint+'" title="'+h.hint+'"><span class="goal-heading"><span class="goal-rank">'+(i===0?'◆ '+h.primary:h.bonus)+'</span><span class="goal-label">'+u.metrics[g.key][0]+'</span></span><strong>'+value+'<small> '+(g.op==="max"?"≤":"/")+' '+g.target+'</small>'+ (next.done?' <span class="goal-check" aria-hidden="true">✓</span>':'')+'</strong><span class="goal-help" aria-hidden="true">?</span><span class="goal-rule">'+rule+'</span><span class="goal-track"><i style="width:'+(g.op==="max"?(next.done?100:0):Math.min(100,next.value/g.target*100))+'%;"></i></span></button>'
  }).join("");
- // Keep an actual actionable rule visible, not a collection of tiny instructions.
- const focus=progress.findIndex((g,i)=>!g.done||!shown[i].done);
- const focusEl=$("goalFocus");focusEl.hidden=focus<0;
- if(focus>=0){const g=progress[focus],rule=u.metrics[g.key][1];focusEl.setAttribute("data-goal",String(focus));focusEl.setAttribute("aria-label",h.hint+" · "+rule);focusEl.innerHTML='<span class="focus-label">'+h.next+'</span><span class="focus-rule">'+rule+'</span><span class="focus-help" aria-hidden="true">›</span>'}
  const left=missionLimit(missionId)-turn,urgent=$("missionUrgent");
  const canFinish=missionClear(missionId,now);urgent.hidden=over||left>2||left<=0||canFinish;
  urgent.textContent=!progress[0].done?formatHint(h.fewMain,left):formatHint(h.fewBonus,left);
