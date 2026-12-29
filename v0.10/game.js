@@ -1,0 +1,477 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const TYPES=["tree","flower","lake","house","rock"];
+const BASE={tree:10,flower:10,lake:12,house:15,rock:8};
+const ICON={tree:"🌳",flower:"🌸",lake:"💧",house:"🏠",rock:"🪨",bulldoze:"⛏️"};
+const PAIR={"tree|tree":5,"flower|tree":6,"lake|tree":8,"flower|lake":6,"flower|house":10,"house|tree":6,"rock|tree":8,"lake|rock":5,"house|lake":6,"flower|flower":4,"lake|lake":6,"house|house":2,"house|rock":2,"flower|rock":3,"rock|rock":3};
+const COMBOS=[
+ {id:"forest",pts:30,animal:null},{id:"deer",pts:50,animal:"🦌",rare:2},
+ {id:"butterfly",pts:30,animal:"🦋",rare:1},{id:"duck",pts:40,animal:"🦆",rare:1},
+ {id:"happiness",pts:30,animal:null},{id:"fox",pts:60,animal:"🦊",rare:2},
+ {id:"wetland",pts:60,animal:null},{id:"spirit",pts:150,animal:"✨",rare:3}];
+const LANGS=["zh","en","ja","ko","es","fr"];
+const LANGNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español",fr:"Français"};
+// Brand name stays global; its localised subtitle and tagline switch with the UI.
+const BRAND={
+ zh:["生息之島","每一格，都孕育著生命。"],
+ en:["Isle of Life","Every tile brings life."],
+ ja:["生命の島","一マスごとに、命が芽吹く。"],
+ ko:["생명의 섬","모든 칸에 생명이 피어납니다."],
+ es:["Isla de vida","Cada casilla da vida."],
+ fr:["Île de vie","Chaque case donne vie."]
+};
+function updateBrand(){
+ const [subtitle,tagline]=BRAND[save.lang]||BRAND.en;
+ $("brandSubtitle").textContent=subtitle;
+ $("brandTagline").textContent=tagline;
+ document.title="Sproutweave · "+subtitle;
+}
+
+const L={
+zh:{challenge:"🏝️ 挑戰模式",free:"🎨 自由建造",best:"最高分",grade:"最佳評級",score:"生態分",turn:"回合",left:"空格",quests:"今日任務",confirm:"確認放置",cancel:"取消",will:"將觸發",guide:"生態圖鑑",combos:"生態組合",animals:"動物收藏",ach:"成就",daily:"每日任務",close:"關閉",again:"再建一座島",home:"回主選單",done:"島嶼完成！",expand:"島嶼擴建！",level:"島嶼等級",next:"下一級",max:"最高級",season:["春","夏","秋","冬"],stage:["荒蕪島嶼","棲地形成","萬物共生","夢幻生態島"],types:{tree:"樹木",flower:"花田",lake:"湖泊",house:"房屋",rock:"岩石",bulldoze:"拆除"},combo:{forest:"森林",deer:"小鹿來訪",butterfly:"蝴蝶飛舞",duck:"鴨子安家",happiness:"居民幸福",fox:"狐狸棲地",wetland:"濕地",spirit:"稀有精靈"},hint:{forest:"3 棵樹相鄰",deer:"森林旁有湖泊",butterfly:"花田旁有樹",duck:"湖旁長蘆葦（花或樹）",happiness:"房屋旁有花田",fox:"岩石旁有森林",wetland:"3 座湖泊相連",spirit:"森林＋濕地＋花田"},event:{meteor:"☄️ 流星雨",rainbow:"🌈 彩虹",harvest:"🌾 豐收季"},questDone:"任務完成",achUnlock:"成就解鎖",remove:"拆除",replace:"替換"},
+en:{challenge:"🏝️ Challenge",free:"🎨 Free Build",best:"Best",grade:"Best Grade",score:"Eco Score",turn:"Turn",left:"empty",quests:"Daily Quests",confirm:"Place",cancel:"Cancel",will:"Will trigger",guide:"Field Guide",combos:"Eco Combos",animals:"Animals",ach:"Achievements",daily:"Daily Quests",close:"Close",again:"Build Again",home:"Home",done:"Island Complete!",expand:"Island Expanded!",level:"Island Lv.",next:"next",max:"MAX",season:["Spring","Summer","Autumn","Winter"],stage:["Barren Isle","Habitat Forming","Life Together","Dream Eco Isle"],types:{tree:"Tree",flower:"Flowers",lake:"Lake",house:"House",rock:"Rock",bulldoze:"Remove"},combo:{forest:"Forest",deer:"Deer Visit",butterfly:"Butterflies",duck:"Ducks Settle",happiness:"Happy Residents",fox:"Fox Habitat",wetland:"Wetland",spirit:"Rare Spirit"},hint:{forest:"3 adjacent trees",deer:"Lake by a forest",butterfly:"Flowers by a tree",duck:"Reeds by lake (flower/tree)",happiness:"House by flowers",fox:"Rock by a forest",wetland:"3 connected lakes",spirit:"Forest + Wetland + Flowers"},event:{meteor:"☄️ Meteor Shower",rainbow:"🌈 Rainbow",harvest:"🌾 Harvest"},questDone:"Quest Complete",achUnlock:"Achievement",remove:"Remove",replace:"Replace"},
+ja:{challenge:"🏝️ チャレンジ",free:"🎨 自由建築",best:"最高得点",grade:"最高ランク",score:"生態スコア",turn:"ターン",left:"空き",quests:"今日の任務",confirm:"配置する",cancel:"取消",will:"発動",guide:"図鑑",combos:"生態コンボ",animals:"動物",ach:"実績",daily:"デイリー任務",close:"閉じる",again:"もう一度",home:"ホーム",done:"島完成！",expand:"島が拡張！",level:"島レベル",next:"次",max:"最大",season:["春","夏","秋","冬"],stage:["荒れた島","棲地形成","万物共生","夢幻の島"],types:{tree:"木",flower:"花畑",lake:"湖",house:"家",rock:"岩",bulldoze:"撤去"},combo:{forest:"森",deer:"鹿の来訪",butterfly:"蝶",duck:"鴨の棲家",happiness:"住民の幸福",fox:"狐の棲地",wetland:"湿地",spirit:"稀少な精霊"},hint:{forest:"木3本隣接",deer:"森の側に湖",butterfly:"花畑の側に木",duck:"湖畔の葦",happiness:"家の側に花畑",fox:"岩の側に森",wetland:"湖3つ連結",spirit:"森＋湿地＋花畑"},event:{meteor:"☄️ 流星雨",rainbow:"🌈 虹",harvest:"🌾 豊作"},questDone:"任務完了",achUnlock:"実績解除",remove:"撤去",replace:"置換"},
+ko:{challenge:"🏝️ 챌린지",free:"🎨 자유 건설",best:"최고점",grade:"최고 등급",score:"생태 점수",turn:"턴",left:"빈칸",quests:"오늘의 퀘스트",confirm:"배치",cancel:"취소",will:"발동",guide:"도감",combos:"생태 콤보",animals:"동물",ach:"업적",daily:"일일 퀘스트",close:"닫기",again:"다시 짓기",home:"홈",done:"섬 완성!",expand:"섬 확장!",level:"섬 레벨",next:"다음",max:"최대",season:["봄","여름","가을","겨울"],stage:["황무지 섬","서식지 형성","만물 공생","꿈의 생태섬"],types:{tree:"나무",flower:"꽃밭",lake:"호수",house:"집",rock:"바위",bulldoze:"철거"},combo:{forest:"숲",deer:"사슴 방문",butterfly:"나비",duck:"오리 정착",happiness:"주민 행복",fox:"여우 서식지",wetland:"습지",spirit:"희귀 정령"},hint:{forest:"나무 3그루 인접",deer:"숲 옆 호수",butterfly:"꽃밭 옆 나무",duck:"호숫가 갈대",happiness:"집 옆 꽃밭",fox:"바위 옆 숲",wetland:"호수 3개 연결",spirit:"숲+습지+꽃밭"},event:{meteor:"☄️ 유성우",rainbow:"🌈 무지개",harvest:"🌾 풍년"},questDone:"퀘스트 완료",achUnlock:"업적 달성",remove:"철거",replace:"교체"},
+es:{challenge:"🏝️ Desafío",free:"🎨 Construcción libre",best:"Récord",grade:"Mejor rango",score:"Puntos eco",turn:"Turno",left:"vacíos",quests:"Misiones diarias",confirm:"Colocar",cancel:"Cancelar",will:"Activará",guide:"Guía",combos:"Combos eco",animals:"Animales",ach:"Logros",daily:"Misiones diarias",close:"Cerrar",again:"Otra isla",home:"Inicio",done:"¡Isla completa!",expand:"¡Isla expandida!",level:"Isla Nv.",next:"siguiente",max:"MÁX",season:["Primavera","Verano","Otoño","Invierno"],stage:["Isla árida","Hábitat","Vida en común","Isla de ensueño"],types:{tree:"Árbol",flower:"Flores",lake:"Lago",house:"Casa",rock:"Roca",bulldoze:"Quitar"},combo:{forest:"Bosque",deer:"Visita del ciervo",butterfly:"Mariposas",duck:"Patos",happiness:"Vecinos felices",fox:"Hábitat del zorro",wetland:"Humedal",spirit:"Espíritu raro"},hint:{forest:"3 árboles juntos",deer:"Lago junto al bosque",butterfly:"Flores junto a un árbol",duck:"Juncos junto al lago",happiness:"Casa junto a flores",fox:"Roca junto al bosque",wetland:"3 lagos conectados",spirit:"Bosque+Humedal+Flores"},event:{meteor:"☄️ Lluvia de meteoros",rainbow:"🌈 Arcoíris",harvest:"🌾 Cosecha"},questDone:"Misión completa",achUnlock:"Logro",remove:"Quitar",replace:"Reemplazar"},
+fr:{challenge:"🏝️ Défi",free:"🎨 Construction libre",best:"Record",grade:"Meilleur rang",score:"Score éco",turn:"Tour",left:"vides",quests:"Quêtes du jour",confirm:"Placer",cancel:"Annuler",will:"Déclenchera",guide:"Guide",combos:"Combos éco",animals:"Animaux",ach:"Succès",daily:"Quêtes du jour",close:"Fermer",again:"Nouvelle île",home:"Accueil",done:"Île terminée !",expand:"Île agrandie !",level:"Île Nv.",next:"suivant",max:"MAX",season:["Printemps","Été","Automne","Hiver"],stage:["Île aride","Habitat","Vie ensemble","Île de rêve"],types:{tree:"Arbre",flower:"Fleurs",lake:"Lac",house:"Maison",rock:"Rocher",bulldoze:"Retirer"},combo:{forest:"Forêt",deer:"Visite du cerf",butterfly:"Papillons",duck:"Canards",happiness:"Habitants heureux",fox:"Habitat du renard",wetland:"Zone humide",spirit:"Esprit rare"},hint:{forest:"3 arbres adjacents",deer:"Lac près d'une forêt",butterfly:"Fleurs près d'un arbre",duck:"Roseaux au bord du lac",happiness:"Maison près des fleurs",fox:"Rocher près d'une forêt",wetland:"3 lacs connectés",spirit:"Forêt+Zone humide+Fleurs"},event:{meteor:"☄️ Pluie de météores",rainbow:"🌈 Arc-en-ciel",harvest:"🌾 Récolte"},questDone:"Quête terminée",achUnlock:"Succès",remove:"Retirer",replace:"Remplacer"}};
+const ACH=[
+ {id:"first",icon:"🌱",zh:"初次播種",en:"First Sprout",test:s=>s.placed>=1},
+ {id:"forest",icon:"🌲",zh:"森林誕生",en:"Forest Born",test:s=>s.disc.has("forest")},
+ {id:"deer",icon:"🦌",zh:"鹿的訪客",en:"Deer Friend",test:s=>s.disc.has("deer")},
+ {id:"spirit",icon:"✨",zh:"精靈眷顧",en:"Spirit Blessed",test:s=>s.disc.has("spirit")},
+ {id:"allcombo",icon:"🏆",zh:"生態大師",en:"Eco Master",test:s=>s.disc.size>=8},
+ {id:"score500",icon:"⭐",zh:"500 分",en:"500 Points",test:s=>s.best>=500},
+ {id:"score1000",icon:"🌟",zh:"1000 分",en:"1000 Points",test:s=>s.best>=1000},
+ {id:"expand7",icon:"🏝️",zh:"島嶼擴建",en:"Island Grows",test:s=>s.maxN>=7},
+ {id:"expand8",icon:"🗺️",zh:"大島嶼",en:"Grand Island",test:s=>s.maxN>=8},
+ {id:"quest",icon:"🎯",zh:"任務達人",en:"Quest Pro",test:s=>s.questsDone>=1},
+ {id:"quest3",icon:"👑",zh:"任務全清",en:"All Quests",test:s=>s.questsDone>=3},
+ {id:"gradeS",icon:"💎",zh:"S 級島嶼",en:"S-Rank Island",test:s=>s.bestGrade==="S"}];
+// ---------- save ----------
+let save={best:0,bestGrade:"",lang:"zh",sound:true,mode:"challenge",disc:[],ach:[],animals:[],placed:0,maxN:6,questsDone:0,free:null,questDay:"",questProg:{},questClaimed:[],missionRecords:{},discoveries:[]};
+const SAVE_KEY="sproutweave-save-v10",CHALLENGE_KEY="sproutweave-challenge-v10";
+try{
+ const raw=localStorage.getItem(SAVE_KEY);
+ if(raw)Object.assign(save,JSON.parse(raw));
+ else {const v09=localStorage.getItem("sproutweave-save-v09");const latest=v09||localStorage.getItem("sproutweave-save-v08")||localStorage.getItem("sproutweave-save-v07");const old=JSON.parse(latest||localStorage.getItem("sproutweave-save")||"{}");for(const k of (latest?["lang","sound","free","missionRecords","disc","animals","ach","placed","maxN","questDay","questProg","questClaimed","questsDone","best","bestGrade","discoveries"]:["lang","sound","free"]))if(old[k]!==undefined)save[k]=old[k];
+  if(v09&&!localStorage.getItem(CHALLENGE_KEY)){const run=localStorage.getItem("sproutweave-challenge-v09");if(run)localStorage.setItem(CHALLENGE_KEY,run)}
+ }
+}catch(e){}
+if(!save.missionRecords||typeof save.missionRecords!=="object")save.missionRecords={};
+if(!Array.isArray(save.discoveries))save.discoveries=[];
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+const t=()=>L[save.lang]||L.zh;
+// Separate key so the legacy version cannot erase in-progress challenges.
+
+const HELP={
+ zh:{find:"找空格",resume:"繼續挑戰",hint:"已定位空格，點擊「確認放置」即可建造。"},
+ en:{find:"Find empty tile",resume:"Resume challenge",hint:"Empty tile selected. Press Place to build."},
+ ja:{find:"空きマスを探す",resume:"チャレンジを再開",hint:"空きマスを選択しました。「配置」で建築。"},
+ ko:{find:"빈칸 찾기",resume:"도전 계속하기",hint:"빈칸을 선택했습니다. 배치를 눌러 건설하세요."},
+ es:{find:"Buscar casilla vacía",resume:"Continuar desafío",hint:"Casilla seleccionada. Pulsa Colocar para construir."},
+ fr:{find:"Trouver une case vide",resume:"Reprendre le défi",hint:"Case sélectionnée. Appuyez sur Placer pour construire."}
+};
+const help=()=>HELP[save.lang]||HELP.en;
+function readChallenge(){
+ try{
+  const v=JSON.parse(localStorage.getItem(CHALLENGE_KEY)||"null");
+  if(!v||v.N!==6||!Object.hasOwn(MISSIONS,v.missionId)||!Array.isArray(v.board)||v.board.length!==v.N||
+   !v.board.every(r=>Array.isArray(r)&&r.length===v.N&&r.every(c=>c===null||TYPES.includes(c)))||
+   !levelBoardValid(v.missionId,v.board)||!Number.isInteger(v.turn)||v.turn<0||v.turn>=missionLimit(v.missionId)||(!canRemove(v.missionId)&&v.board.flat().filter(Boolean).length!==v.turn+missionSeed(v.missionId).flat().filter(Boolean).length)||!Array.isArray(v.choices)||v.choices.length!==3||
+   new Set(v.choices).size!==3||!v.choices.every(c=>TYPES.includes(c))||!Number.isFinite(v.bonusScore)||
+   v.bonusScore<0||![0,1,2,3].includes(v.season))return null;
+  return v;
+ }catch(e){return null}
+}
+function saveChallenge(){
+ if(mode!=="challenge"||over)return;
+ try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify({missionId,N,board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView,threeStarPromptSeen}))}catch(e){}
+}
+function clearChallenge(){try{localStorage.removeItem(CHALLENGE_KEY)}catch(e){}}
+
+// ---------- state ----------
+let mode="challenge",N=6,board=emptyBoard(6),ages=emptyBoard(6).map(r=>r.map(()=>0)),bonusScore=0,turn=0,actions=0,season=0,choices=[],selTool=null,preview=null,over=false;
+let ripples=[],particles=[],floaters=[],eventFx=null,animalPos={};
+let missionId=LEVEL_IDS[0],ecoView=true,inspectedTile=null;
+let threeStarPromptSeen=false,threeStarPromptOpen=false,runEpoch=0;
+function runLater(fn,delay){const epoch=runEpoch;return setTimeout(()=>{if(epoch===runEpoch)fn()},delay)}
+const key=(x,y)=>x+","+y;
+function emptyBoard(n){return Array.from({length:n},()=>Array(n).fill(null))}
+function neighbors(x,y,n){const r=[];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const a=x+d[0],b=y+d[1];if(a>=0&&b>=0&&a<n&&b<n)r.push([a,b])});return r}
+function groupSize(b,n,x,y,type){const seen=new Set([key(x,y)]),st=[[x,y]];while(st.length){const[cx,cy]=st.pop();neighbors(cx,cy,n).forEach(([a,c])=>{if(b[c][a]===type&&!seen.has(key(a,c))){seen.add(key(a,c));st.push([a,c])}})}return seen}
+function combosOn(b,n){
+ const has={};let forestCells=new Set(),wetCells=new Set();
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=b[y][x];if(!c)continue;
+  if(c==="tree"&&groupSize(b,n,x,y,"tree").size>=3)groupSize(b,n,x,y,"tree").forEach(k=>forestCells.add(k));
+  if(c==="lake"&&groupSize(b,n,x,y,"lake").size>=3)groupSize(b,n,x,y,"lake").forEach(k=>wetCells.add(k));}
+ has.forest=forestCells.size>=3;has.wetland=wetCells.size>=3;
+ let flower=false;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=b[y][x];if(!c)continue;if(c==="flower")flower=true;
+  const nb=neighbors(x,y,n).map(([a,d])=>b[d][a]);
+  if(c==="lake"&&neighbors(x,y,n).some(([a,d])=>forestCells.has(key(a,d))))has.deer=true;
+  if(c==="flower"&&nb.includes("tree"))has.butterfly=true;
+  if(c==="lake"&&(nb.includes("flower")||nb.includes("tree")))has.duck=true;
+  if(c==="house"&&nb.includes("flower"))has.happiness=true;
+  if(c==="rock"&&neighbors(x,y,n).some(([a,d])=>forestCells.has(key(a,d))))has.fox=true;}
+ has.spirit=!!(has.forest&&has.wetland&&flower);
+ return has}
+function scoreOf(b,n,bonus,ec=null){
+ let s=bonus||0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=b[y][x];if(!c)continue;s+=BASE[c];
+  [[1,0],[0,1]].forEach(d=>{const a=x+d[0],e=y+d[1];if(a<n&&e<n&&b[e][a]){const k=[c,b[e][a]].sort().join("|");s+=PAIR[k]||0}})}
+ const eco=mode==="challenge"?(ec||ecoAnalyze(b,n,missionId)):null;
+ const has=eco?eco.has:combosOn(b,n);COMBOS.forEach(c=>{if(has[c.id])s+=c.pts});
+ if(eco)s+=eco.metrics.ancient*40+eco.metrics.lotus*30+eco.metrics.rareDeer*90+eco.metrics.rareDuck*70-eco.metrics.pressure*12;
+ return{score:Math.max(0,s),has,eco}}
+function curScore(){
+ if(scoreRevision!==boardRevision){scoreCache=scoreOf(board,N,0);scoreRevision=boardRevision;}
+ return {score:scoreCache.score+bonusScore,has:scoreCache.has,eco:scoreCache.eco};
+}
+function levelOf(s){return s>=1100?5:s>=750?4:s>=450?3:s>=200?2:1}
+function stageOf(s){return s>=900?3:s>=500?2:s>=200?1:0}
+function gradeOf(s){return s>=1100?"S":s>=800?"A":s>=500?"B":"C"}
+// ---------- quests ----------
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function seedRand(seed){let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h=Math.imul(h^h>>>15,2246822519);h^=h>>>13;return(h>>>0)/4294967296}}
+const QUESTPOOL=[
+ {id:"trees",icon:"🌳",goal:5,zh:"放置 5 棵樹",en:"Place 5 trees"},
+ {id:"flowers",icon:"🌸",goal:4,zh:"放置 4 片花田",en:"Place 4 flower fields"},
+ {id:"lakes",icon:"💧",goal:3,zh:"放置 3 座湖泊",en:"Place 3 lakes"},
+ {id:"houses",icon:"🏠",goal:3,zh:"放置 3 間房屋",en:"Place 3 houses"},
+ {id:"rocks",icon:"🪨",goal:4,zh:"放置 4 塊岩石",en:"Place 4 rocks"},
+ {id:"place12",icon:"🧩",goal:12,zh:"放置 12 個物件",en:"Place 12 objects"},
+ {id:"combo2",icon:"🔗",goal:2,zh:"觸發 2 種生態組合",en:"Trigger 2 combos"},
+ {id:"score400",icon:"⭐",goal:400,zh:"生態分達到 400",en:"Reach 400 eco score"}];
+function dailyQuests(){const r=seedRand(todayStr());const pool=[...QUESTPOOL];const out=[];
+ while(out.length<3){out.push(pool.splice(Math.floor(r()*pool.length),1)[0])}return out}
+function ensureQuestDay(){if(save.questDay!==todayStr()){save.questDay=todayStr();save.questProg={};save.questClaimed=[];persist()}}
+function questBump(id,amt){if(mode!=="free")return;ensureQuestDay();save.questProg[id]=(save.questProg[id]||0)+amt;
+ dailyQuests().forEach(q=>{if(q.id===id&&save.questProg[id]>=q.goal&&!save.questClaimed.includes(id)){
+  save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner("🎯 "+t().questDone+" +30");sfx("quest")}});
+ persist();updateHUD()}
+function questSet(id,val){if(mode!=="free")return;ensureQuestDay();if(val>(save.questProg[id]||0)){save.questProg[id]=val;
+ dailyQuests().forEach(q=>{if(q.id===id&&val>=q.goal&&!save.questClaimed.includes(id)){
+  save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner("🎯 "+t().questDone+" +30");sfx("quest")}});
+ persist();updateHUD()}}
+// ---------- audio ----------
+let AC=null,ambientNodes=null;
+function audio(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function tone(f,d,type,g,slide){if(!save.sound||pausedByHost||document.hidden||$("game").style.display!=="block")return;try{const ac=audio(),o=ac.createOscillator(),gn=ac.createGain();
+ o.type=type||"sine";o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+d);
+ gn.gain.setValueAtTime(g||.05,ac.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
+ o.connect(gn).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sfx(kind){if(kind==="place"){tone(520,.12,"sine",.05,760)}
+ else if(kind==="tree"){tone(340,.2,"triangle",.04,520);setTimeout(()=>tone(680,.14,"sine",.025,900),70)}
+ else if(kind==="flower"){tone(880,.16,"sine",.04,1174);setTimeout(()=>tone(1318,.18,"sine",.03),90)}
+ else if(kind==="house"){tone(392,.14,"triangle",.05);setTimeout(()=>tone(587,.2,"triangle",.05),100)}
+ else if(kind==="rock"){tone(190,.12,"square",.03,140)}
+ else if(kind==="duck"){tone(620,.09,"sawtooth",.028,430);setTimeout(()=>tone(620,.09,"sawtooth",.028,430),140)}
+ else if(kind==="fox"){tone(990,.12,"sine",.035,1320)}
+ else if(kind==="spirit"){tone(1568,.5,"sine",.045,2093);setTimeout(()=>tone(2093,.6,"sine",.035),160)}
+ else if(kind==="deer"){tone(740,.22,"triangle",.04,990)}
+ else if(kind==="lake"){tone(700,.25,"sine",.05,420);setTimeout(()=>tone(980,.18,"sine",.03,720),110)}
+ else if(kind==="combo"){tone(659,.18,"triangle",.06);setTimeout(()=>tone(880,.22,"triangle",.06),110);setTimeout(()=>tone(1318,.3,"triangle",.05),230)}
+ else if(kind==="quest"){tone(784,.15,"triangle",.06);setTimeout(()=>tone(1174,.25,"triangle",.06),120)}
+ else if(kind==="event"){tone(1046,.4,"sine",.05,1568)}else if(kind==="remove"){tone(300,.15,"sine",.04,180)}}
+function setAmbient(on){try{if(on&&save.sound&&!ambientNodes){const ac=audio();
+  const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*.4;
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+  const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=420;
+  const g=ac.createGain();g.gain.value=.018;src.connect(f).connect(g).connect(ac.destination);src.start();
+  const chirp=setInterval(()=>{if(!save.sound)return;const r=Math.random();
+   if(r<.55){const f=2100+Math.random()*1000;tone(f,.13,"sine",.011,f*1.35);
+    if(Math.random()<.6)setTimeout(()=>tone(f*1.12,.11,"sine",.009,f*1.45),170)}
+   else if(r<.8)tone(1250+Math.random()*500,.22,"sine",.008,760)},3400);
+  const src2=ac.createBufferSource();src2.buffer=buf;src2.loop=true;src2.playbackRate.value=.7;
+  const f2=ac.createBiquadFilter();f2.type="bandpass";f2.frequency.value=1500;f2.Q.value=.8;
+  const g2=ac.createGain();g2.gain.value=.006;
+  const lfo=ac.createOscillator();lfo.frequency.value=.23;const lg=ac.createGain();lg.gain.value=.0035;
+  lfo.connect(lg).connect(g2.gain);src2.connect(f2).connect(g2).connect(ac.destination);src2.start();lfo.start();
+  ambientNodes={src,chirp,src2,lfo}}
+ else if(!on&&ambientNodes){ambientNodes.src.stop();if(ambientNodes.src2)ambientNodes.src2.stop();if(ambientNodes.lfo)ambientNodes.lfo.stop();clearInterval(ambientNodes.chirp);ambientNodes=null}}catch(e){}}
+// Renderer lives in scene.js; all game state remains in this module.
+const cv=$("board");
+let bursts=[],hearts=[],smokes=[],trails=[],animalState={};
+let boardRevision=0,scoreRevision=-1,scoreCache=null;
+let emptyRevision=-1,emptyCache=[],locatedTile=null;
+function tileMutable(x,y){return mode!=="challenge"||terrainAt(missionId,x,y)==="."}
+function emptyTiles(){
+ if(emptyRevision!==boardRevision){emptyCache=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!board[y][x]&&tileMutable(x,y))emptyCache.push([x,y]);emptyRevision=boardRevision}
+ return emptyCache;
+}
+function invalidateBoard(){boardRevision++;scoreRevision=-1;locatedTile=null;inspectedTile=null;}
+function removableTiles(){
+ const ec=curScore().eco;if(!ec)return [];
+ const candidates=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(board[y][x]==="house"&&tileMutable(x,y)){
+  const affected=neighbors(x,y,N).filter(([a,b])=>ec.pressure.has(key(a,b)));
+  if(affected.length){const immediate=affected.filter(([a,b])=>neighbors(a,b,N).filter(([u,v])=>board[v][u]==="house").length===1).length;candidates.push({tile:[x,y],immediate,affected:affected.length})}
+ }
+ // Prioritize houses whose removal immediately restores the most habitat.
+ return candidates.sort((a,b)=>b.immediate-a.immediate||b.affected-a.affected).map(c=>c.tile);
+}
+function updateFinder(){
+ const finder=$("emptyBtn"),removing=mode==="challenge"&&selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();
+ finder.hidden=mode!=="challenge"||tiles.length===0||over;
+ finder.textContent="⌖ "+(removing?v8Text().findPressure:help().find)+" · "+tiles.length;
+ finder.disabled=tiles.length===0||over;
+}
+function findEmpty(){
+ if(mode!=="challenge"||over||pausedByHost)return;
+ const removing=selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();if(!tiles.length)return;
+ const i=locatedTile?tiles.findIndex(([x,y])=>x===locatedTile[0]&&y===locatedTile[1]):-1;
+ locatedTile=tiles[(i+1)%tiles.length];
+ if(!selectedType())selTool=0;
+ showPreview(...locatedTile);
+ $("buildHint").textContent=removing?v8Text().removeHint:help().hint;
+}
+function drawChoices(){
+ const bag=[...TYPES];
+ for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+ return bag.slice(0,3)
+}
+// ---------- UI ----------
+let bannerTimer=null,bannerQueue=[],bannerBusy=false;
+function banner(msg){bannerQueue.push(msg);if(!bannerBusy)nextBanner()}
+function nextBanner(){const b=$("banner");const msg=bannerQueue.shift();
+ if(msg===undefined){bannerBusy=false;b.classList.remove("show");return}
+ bannerBusy=true;b.textContent=msg;b.classList.add("show");
+ clearTimeout(bannerTimer);bannerTimer=setTimeout(nextBanner,2100)}
+function updateHUD(){
+ const{score}=curScore(),lv=levelOf(score),thr=[0,200,450,750,1100,1100];
+ $("scorePill").textContent="🌿 "+t().score+" "+score;
+ const empty=emptyTiles().length;
+ updateFinder();
+ $("turnPill").textContent=mode==="challenge"?("⏳ "+t().turn+" "+turn+"/"+missionLimit(missionId)):("🎨 "+t().free);
+ ensureQuestDay();const done=dailyQuests().filter(q=>save.questClaimed.includes(q.id)).length;
+ $("questPill").hidden=mode==="challenge";$("questPill").textContent="🎯 "+done+"/3";
+ $("seasonBtn").textContent=["🌸","☀️","🍂","❄️"][season];
+ $("soundBtn").textContent=save.sound?"🔊":"🔇";
+ const lo=thr[lv-1],hi=thr[lv];$("levelfill").style.width=(lv>=5?100:Math.min(100,(score-lo)/(hi-lo)*100))+"%";
+ $("stageLine").textContent=mode==="challenge"?t().season[season]+" · "+N+"×"+N+" · "+empty+" "+t().left:t().level+" Lv."+lv+" · "+t().stage[stageOf(score)]+" · "+t().season[season]+
+  (lv<5?(" · "+t().next+" "+hi):" · "+t().max)+" · "+N+"×"+N;
+ $("levelbar").hidden=mode==="challenge";
+ ecoGoals(preview?.ecoAfter||null);
+ if(score>save.best){save.best=score;persist()}
+ checkAchievements()}
+function renderToolbar(){
+ const instructions={zh:"選擇物件，再點島嶼格子預覽；再次點擊即可建造。",en:"Choose an item, tap a tile to preview, then tap again to build.",ja:"アイテムを選び、マスをタップしてプレビュー。再タップで配置。",ko:"물건을 고르고 칸을 눌러 미리 본 뒤 한 번 더 누르세요.",es:"Elige un objeto y toca una casilla dos veces para construir.",fr:"Choisissez un objet et touchez deux fois une case pour construire."};
+ $("buildHint").textContent=instructions[save.lang]||instructions.en;
+ const bar=$("toolbar");bar.innerHTML="";
+ resetEcoFeedback();
+ const tools=mode==="challenge"?(canRemove(missionId)?[...choices,"bulldoze"]:choices):[...TYPES,"bulldoze"];
+ tools.forEach((type,i)=>{const b=document.createElement("button");
+  const role={tree:"forest",lake:"water",flower:"pollinator",house:"homes",rock:"fox"};
+  const toolSub=mode==="challenge"?(type==="bulldoze"?v8Text().demolish:(type==="house"?"⚠ ":"")+ecoText().metrics[role[type]][0]):type==="bulldoze"?"":BASE[type]+" pt";
+  b.className="tool"+(selTool===type&&mode==="free"||mode==="challenge"&&selTool===i?" sel":"");
+  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div><div class="pt">${toolSub}</div>`;
+  b.onclick=()=>{const tile=preview?[preview.x,preview.y]:locatedTile;selTool=mode==="challenge"?i:type;preview=null;inspectedTile=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});resetEcoFeedback();updateFinder();
+   if(mode==="challenge"){saveChallenge();if(tile&&(type==="bulldoze"?!!board[tile[1]][tile[0]]:!board[tile[1]][tile[0]]))showPreview(...tile)}};
+  bar.appendChild(b)})}
+function selectedType(){return mode==="challenge"?(canRemove(missionId)&&selTool===3?"bulldoze":choices[selTool]):selTool}
+function showPreview(x,y){
+ if(over||pausedByHost||threeStarPromptOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
+ const type=selectedType();if(!type)return;
+ if(mode==="challenge"&&!tileMutable(x,y)){inspectTerrainTile(x,y);return}
+ if(mode==="challenge"&&board[y][x]&&type!=="bulldoze"){inspectEcoTile(x,y);return}
+ if(mode==="free"&&type!=="bulldoze"&&board[y][x]===type)return;
+ if(type==="bulldoze"&&!board[y][x])return;
+ const before=curScore();
+ const nb=board.map(r=>[...r]);nb[y][x]=type==="bulldoze"?null:type;
+ const after=scoreOf(nb,N,bonusScore);
+ const delta=after.score-before.score;
+ const trig=COMBOS.filter(c=>after.has[c.id]&&!before.has[c.id]);
+ inspectedTile=null;
+ const impact=mode==="challenge"?ecologyDelta(before.eco,after.eco):null;
+ preview={x,y,type,delta,trig:trig.map(c=>c.id),impact,ecoAfter:after.eco};
+ $("pvDelta").textContent=(delta>=0?"+":"")+delta;$("pvDelta").classList.toggle("negative",delta<0);
+ $("pvText").textContent=(type==="bulldoze"?t().remove:ICON[type]+" "+t().types[type])+
+  (trig.length?(" · "+t().will+" "+trig.map(c=>t().combo[c.id]).join("、")):"");
+ $("confirmBtn").textContent="✔ "+(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
+ $("previewBar").classList.add("show");if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
+function confirmPlace(){
+ if(!preview||over||pausedByHost||threeStarPromptOpen)return;const{x,y,type,delta,trig,impact}=preview;
+ if(mode==="challenge"&&(!tileMutable(x,y)||board[y][x]&&!(canRemove(missionId)&&type==="bulldoze")||type==="bulldoze"&&!canRemove(missionId)))return;
+ if(type==="bulldoze"&&!board[y][x])return;
+ const replacing=board[y][x]&&type!=="bulldoze";
+ board[y][x]=type==="bulldoze"?null:type;ages[y][x]=1;invalidateBoard();markPlaced(x,y,type);
+ preview=null;$("previewBar").classList.remove("show");
+ actions++;turn++;save.placed++;
+ const{cx,cy}=iso(x,y,N);floaters.push({x:cx,y:cy-30,text:(delta>=0?"+":"")+delta,t0:Date.now()});
+ // chain ripple: placed cell then neighbors sequentially
+ ripples.push({x,y,t0:Date.now(),delay:0});
+ const chainCol={tree:"#57b95e",flower:"#ff8fb5",lake:"#4daed2",house:"#ff6b9d",rock:"#b9c4cc",bulldoze:"#e84a4a"}[type];
+ bursts.push({x:cx,y:cy-16,t0:Date.now(),delay:60,col:chainCol,seed:Math.random()*7});
+ neighbors(x,y,N).forEach(([a,b],i)=>{ripples.push({x:a,y:b,t0:Date.now(),delay:150*(i+1)});
+  const np=iso(a,b,N);bursts.push({x:np.cx,y:np.cy-14,t0:Date.now(),delay:150*(i+1)+70,col:chainCol,seed:Math.random()*7})});
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(board[j][i])ages[j][i]=(ages[j][i]||1)+.34;
+ sfx(type==="bulldoze"?"remove":type);
+ if(type!=="bulldoze"){questBump({tree:"trees",flower:"flowers",lake:"lakes",house:"houses",rock:"rocks"}[type],1);questBump("place12",1)}
+ // combos discovered
+ const state=curScore(),has=state.has;let newCombo=0;
+ if(state.eco){const newFinds=EVO_KEYS.filter(k=>state.eco.metrics[k]>0&&!save.discoveries.includes(k));if(newFinds.length){save.discoveries.push(...newFinds);banner("✦ "+newFinds.map(k=>ecoText().metrics[k][0]).join(" · "));}}
+ COMBOS.forEach(c=>{if(has[c.id]&&!save.disc.includes(c.id)){save.disc.push(c.id);newCombo++;
+  if(c.animal&&!save.animals.includes(c.id))save.animals.push(c.id)}});
+ if(trig.length){runLater(()=>{banner(trig.map(id=>(COMBOS.find(c=>c.id===id).animal||"🌿")+" "+t().combo[id]).join("  "));sfx("combo");
+   trig.forEach(id=>{if(["duck","fox","spirit","deer"].includes(id))runLater(()=>sfx(id),260)})},420)}
+ if(newCombo)questBump("combo2",newCombo);
+ questSet("score400",curScore().score);
+ // season every 12 actions
+ if(actions%12===0){season=(season+1)%4;banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season])}
+ // expansion
+ const score=curScore().score;
+ if(mode==="free"){if(N===6&&score>=280)expand(7);else if(N===7&&score>=620)expand(8)}
+ // random event
+ if(mode==="free"&&!over&&Math.random()<.09){const kinds=["meteor","rainbow","harvest"];
+  const kind=kinds[Math.floor(Math.random()*3)];const pts=kind==="harvest"?50:40;
+  bonusScore+=pts;eventFx={kind,t0:Date.now()};
+  runLater(()=>{banner(t().event[kind]+" +"+pts);sfx("event")},trig.length?1500:500)}
+ if(mode==="challenge"){choices=missionOffers(missionId,turn);selTool=canRemove(missionId)&&type==="bulldoze"&&removableTiles().length?3:0;
+  if(turn>=missionLimit(missionId)||(!canRemove(missionId)&&!emptyTiles().length))return endChallenge();saveChallenge()}
+ else saveFree();
+ persist();renderToolbar();updateHUD();
+ if(impact&&mode==="challenge")renderEcoPreview(type,null,curScore().eco,impact,true);
+ checkThreeStarPrompt()}
+function expand(n){const nb=emptyBoard(n),na=emptyBoard(n).map(r=>r.map(()=>0));
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){nb[y][x]=board[y][x];na[y][x]=ages[y][x]}
+ board=nb;ages=na;N=n;invalidateBoard();markExpansion();save.maxN=Math.max(save.maxN,n);animalPos={};
+ banner("🏝️ "+t().expand+" "+n+"×"+n);sfx("combo");persist()}
+function saveFree(){save.free={N,board,ages,bonusScore,season};persist()}
+function checkAchievements(){
+ const ctx={placed:save.placed,disc:new Set(save.disc),best:save.best,maxN:save.maxN,
+  questsDone:save.questsDone,bestGrade:save.bestGrade};
+ ACH.forEach(a=>{if(!save.ach.includes(a.id)&&a.test(ctx)){save.ach.push(a.id);persist();
+  runLater(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
+function endChallenge(advance=false){
+ if(over||mode!=="challenge")return;
+ closeThreeStarPrompt();
+ over=true;clearChallenge();preview=null;inspectedTile=null;$("previewBar").classList.remove("show");
+ const state=curScore(),score=state.score,id=missionId;
+ $("endCard").innerHTML=missionResults(id,state.eco,score);
+ save.best=Math.max(save.best,score);
+ if(missionStars(id,state.eco)===3)save.bestGrade="S";
+ persist();updateHUD();
+ const next=nextMission(id);
+ if(advance&&next&&missionClear(id,state.eco)){startGame("challenge",next);if(!threeStarPromptOpen)$("board").focus?.();return}
+ $("endModal").classList.add("show");
+ if(missionClear(id,state.eco)&&next)$("nextBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",next)};
+ $("againBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu();renderMissionPicker()};
+ $("retryBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",id)};
+ $("endHomeBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu()}
+}
+function showGuide(){
+ ensureQuestDay();
+ const mkeys={forest:"forest",deer:"deer",butterfly:"pollinator",duck:"duck",happiness:"homes",fox:"fox",wetland:"water",spirit:"pollinator"};
+ const hint=id=>mode==="challenge"?(id==="spirit"?ecoText().desc.spirit:ecoText().metrics[mkeys[id]][1]):t().hint[id];
+ const comboRows=COMBOS.map(c=>{const known=save.disc.includes(c.id);
+  return`<div class="row${known?"":" locked"}"><span>${known?(c.animal||"🌿")+" "+t().combo[c.id]:"？？？"}</span>
+   <span>${hint(c.id)} · ${c.pts}pt</span></div>`}).join("");
+ const animalRows=COMBOS.filter(c=>c.animal).map(c=>{const known=save.animals.includes(c.id);
+  return`<div class="row rare${c.rare}${known?"":" locked"}"><span>${known?c.animal+" "+t().combo[c.id]:"◈ "+hint(c.id)}</span>
+   <span>${"★".repeat(c.rare)}${"☆".repeat(3-c.rare)}</span></div>`}).join("");
+ const achRows=ACH.map(a=>`<div class="row"><span>${save.ach.includes(a.id)?a.icon:"🔒"} ${save.lang==="zh"?a.zh:a.en}</span>
+  <span>${save.ach.includes(a.id)?"✔":""}</span></div>`).join("");
+ const questRows=dailyQuests().map(q=>{const p=Math.min(save.questProg[q.id]||0,q.goal);
+  return`<div class="row"><span>${q.icon} ${save.lang==="zh"?q.zh:q.en}</span><b>${p}/${q.goal}${save.questClaimed.includes(q.id)?" ✔":""}</b></div>
+  <div class="qbar"><i style="width:${p/q.goal*100}%"></i></div>`}).join("");
+ $("guideCard").innerHTML=`<h2>📖 ${t().guide}</h2>${mode==="challenge"?("<p>"+ecoText().rules+"</p>"+(MISSIONS[missionId].land?"<p>"+terrainText().guide+"</p>":"")):""}<h3>${t().combos}</h3>${comboRows}
+  <h3>${t().animals}</h3>${animalRows}${discoveryGuide()}${mode==="free"?("<h3>"+t().daily+"</h3>"+questRows):""}
+  <h3>${t().ach} ${save.ach.length}/12</h3>${achRows}
+  <div style="text-align:center"><button id="guideClose">${t().close}</button></div>`;
+ $("guideModal").classList.add("show");
+ $("guideClose").onclick=()=>$("guideModal").classList.remove("show")}
+function startGame(m,id=null){
+ runEpoch++;closeThreeStarPrompt();threeStarPromptSeen=false;$("endModal").classList.remove("show");
+ mode=m;save.mode=m;over=false;preview=null;animalPos={};ripples=[];floaters=[];bursts=[];eventFx=null;resetScene();
+ $("previewBar").classList.remove("show");
+ if(m==="free"&&save.free&&[6,7,8].includes(save.free.N)&&Array.isArray(save.free.board)&&save.free.board.length===save.free.N&&save.free.board.every(r=>Array.isArray(r)&&r.length===save.free.N&&r.every(v=>v===null||TYPES.includes(v)))){N=save.free.N;board=save.free.board;ages=Array.isArray(save.free.ages)&&save.free.ages.length===N?save.free.ages:emptyBoard(N).map(r=>r.map(()=>3));
+  bonusScore=save.free.bonusScore||0;season=save.free.season||0;selTool="tree"}
+ else{N=6;board=emptyBoard(6);ages=emptyBoard(6).map(r=>r.map(()=>0));bonusScore=0;season=0;
+  selTool=m==="challenge"?0:"tree"}
+ const pending=m==="challenge"?readChallenge():null;
+ const resumed=pending&&(!id||pending.missionId===id)?pending:null;
+ if(m==="challenge"){missionId=resumed?.missionId||(Object.hasOwn(MISSIONS,id)&&missionUnlocked(id)?id:campaignProgress().next);ecoView=resumed?.ecoView!==false;threeStarPromptSeen=resumed?.threeStarPromptSeen===true;}
+ if(m==="challenge"&&!resumed){board=missionSeed(missionId);ages=board.map(r=>r.map(c=>c?3:0))}
+ if(resumed){
+  N=resumed.N;board=resumed.board;
+  ages=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>Number.isFinite(resumed.ages?.[y]?.[x])?resumed.ages[y][x]:3));
+  bonusScore=resumed.bonusScore;season=resumed.season;
+ }
+ invalidateBoard();turn=m==="challenge"?(resumed?.turn||0):board.flat().filter(c=>c).length;actions=turn;
+ choices=resumed?resumed.choices:mode==="challenge"?missionOffers(missionId,turn):drawChoices();
+ if(resumed)selTool=[0,1,2,...(canRemove(missionId)?[3]:[])].includes(resumed.selTool)?resumed.selTool:0;
+ keyboardTile=[0,0];
+ if(m==="challenge")saveChallenge();
+ $("menu").style.display="none";$("game").style.display="block";
+ setAmbient(true);persist();renderToolbar();updateHUD();checkThreeStarPrompt()}
+function showMenu(){
+ runEpoch++;closeThreeStarPrompt();
+ updateBrand();resetScene();
+ if(mode==="free")saveFree();
+ $("game").style.display="none";$("menu").style.display="";setAmbient(false);
+ const c=campaignText(),p=campaignProgress(),active=readChallenge();
+ $("btnChallenge").textContent=t().challenge;$("btnFree").textContent=t().free;
+ ensureQuestDay();
+ $("menuMeta").innerHTML='<div class="menu-campaign"><span>🏅 '+c.cleared+' <b>'+p.cleared+'/'+LEVEL_IDS.length+'</b></span><span>★ '+c.stars+' <b>'+p.stars+'/'+LEVEL_IDS.length*3+'</b></span><span>✦ '+v8Text().atlas+' <b>'+save.discoveries.length+'/4</b></span></div><div class="menu-progress"><i style="width:'+p.cleared/LEVEL_IDS.length*100+'%"></i></div>'+(active?'<button id="resumeRunBtn">'+c.resume+' · '+levelNumber(active.missionId)+'</button>':p.cleared===LEVEL_IDS.length?c.complete:c.current+' · '+levelNumber(p.next)+' '+levelName(p.next));
+ if(active)$("resumeRunBtn").onclick=()=>startGame("challenge",active.missionId);
+ drawPreviewIsland()}
+function fillLang(sel){sel.innerHTML=LANGS.map(l=>`<option value="${l}">${LANGNAME[l]}</option>`).join("");
+ sel.value=save.lang;sel.onchange=()=>{save.lang=sel.value;persist();updateBrand();
+  $("langSel").value=save.lang;$("langSelMenu").value=save.lang;
+  document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
+  if($("game").style.display==="block"){const tile=preview?[preview.x,preview.y]:inspectedTile;preview=null;renderToolbar();updateHUD();if(tile)showPreview(...tile)}else showMenu()}}
+// board click -> iso inverse
+cv.addEventListener("pointerdown",e=>{
+ if(over||pausedByHost||e.button>0)return;const r=cv.getBoundingClientRect();
+ const px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
+ const {tw,th,cx:ox,cy:oy}=iso(0,0,N);
+ const dx=(px-ox)/(tw/2),dy=(py-oy)/(th/2);
+ const x=Math.round((dx+dy)/2),y=Math.round((dy-dx)/2);
+ if(x<0||y<0||x>=N||y>=N)return;
+ if(preview&&preview.x===x&&preview.y===y){confirmPlace();return}
+ showPreview(x,y)});
+let keyboardTile=[0,0];
+cv.addEventListener("keydown",e=>{
+ if(over||pausedByHost||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(e.key))return;
+ e.preventDefault();
+ if(preview)keyboardTile=[preview.x,preview.y];
+ const [x,y]=keyboardTile;
+ if(e.key==="Enter"||e.key===" "){if(preview&&preview.x===x&&preview.y===y)confirmPlace();else showPreview(x,y);return}
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ keyboardTile=[Math.max(0,Math.min(N-1,x+d[0])),Math.max(0,Math.min(N-1,y+d[1]))];
+ showPreview(...keyboardTile)
+});
+
+$("emptyBtn").onclick=findEmpty;
+$("confirmBtn").onclick=confirmPlace;
+$("cancelBtn").onclick=()=>{preview=null;inspectedTile=null;locatedTile=null;$("previewBar").classList.remove("show");resetEcoFeedback()};
+$("btnChallenge").onclick=()=>renderMissionPicker();
+$("missionClose").onclick=()=>$("missionModal").classList.remove("show");
+$("missionModal").addEventListener("click",e=>{if(e.target.id==="missionModal")e.target.classList.remove("show")});
+$("ecoToggle").onclick=()=>{ecoView=!ecoView;ecoGoals(preview?.ecoAfter||null);saveChallenge()};
+$("finishBtn").onclick=()=>{if(mode==="challenge"&&!threeStarPromptOpen&&missionClear(missionId,curScore().eco))endChallenge()};
+$("threeStarKeep").onclick=continueThreeStar;
+$("threeStarNext").onclick=()=>{if(threeStarPromptOpen&&missionStars(missionId,curScore().eco)===3)endChallenge(true)};
+$("threeStarModal").addEventListener("keydown",e=>{
+ if(e.key==="Escape"){e.preventDefault();continueThreeStar()}
+ if(e.key==="Tab"){e.preventDefault();const next=$("threeStarNext"),keep=$("threeStarKeep");(document.activeElement===next?keep:next).focus?.()}
+});
+$("btnFree").onclick=()=>startGame("free");
+$("homeBtn").onclick=showMenu;
+$("guideBtn").onclick=showGuide;
+$("seasonBtn").onclick=()=>{season=(season+1)%4;banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season]);updateHUD();if(mode==="free")saveFree();else saveChallenge()};
+$("soundBtn").onclick=()=>{save.sound=!save.sound;persist();setAmbient(save.sound&&$("game").style.display==="block");updateHUD()};
+$("guideModal").addEventListener("click",e=>{if(e.target.id==="guideModal")e.target.classList.remove("show")});
+// day/night 150s cycle
+// Page lifecycle: stop work while backgrounded. No animation catch-up on resume.
+let pausedByHost=false;
+function pauseGame(){pausedByHost=true;setAmbient(false);if(AC&&AC.state==="running")AC.suspend().catch(()=>{});stopRender();}
+function resumeGame(){pausedByHost=false;if(document.hidden)return;setAmbient(save.sound&&$("game").style.display==="block");startRender();}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();else resumeGame()});
+window.addEventListener("pagehide",pauseGame);
+window.addEventListener("pageshow",resumeGame);
+
+fillLang($("langSel"));fillLang($("langSelMenu"));
+document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
+persist();showMenu();startRender();
