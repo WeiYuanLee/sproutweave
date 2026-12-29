@@ -1,6 +1,9 @@
-# Sproutweave 生息之島 — v0.12 daily island challenge preview
+# Sproutweave 生息之島 — v0.12.1 daily island challenge preview
 
 The stable root remains at v0.10. All archived releases, including v0.11.2, are unchanged.
+
+## Interface polish (v0.12.1)
+Decorative platform emoji have been removed from menus, score and turn labels, challenge and daily mission names, seasons, weather, alerts and the field guide. Sound, guide, home, settings, status and locked controls use a consistent compact monochrome line icon set. Stars and checkmarks still convey rating and completion; construction objects and known discoveries use the original WebP artwork. No external icon dependencies or new animation work were added. Puzzle rules, original art and v0.12 save keys are unchanged.
 
 ## Daily island challenges (v0.12)
 A separate menu mode has a new date-seeded island each calendar day (the device's local date; same date means the same puzzle and offers). Play the current day or any of the preceding six days without unlocking campaign levels. Seven new hand-authored scenario types combine forest, lotus habitat, green homes, protected migration corridors, drought, rain and breeding. A weekly rotation/reflection cycle gives 56 tested layout variants; the date also determines the secondary/random offer order. This is a finite rotating puzzle pool, not an endless procedural level generator.

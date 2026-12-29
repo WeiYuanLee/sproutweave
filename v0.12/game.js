@@ -2,13 +2,12 @@
 const $=id=>document.getElementById(id);
 const TYPES=["tree","flower","lake","house","rock"];
 const BASE={tree:10,flower:10,lake:12,house:15,rock:8};
-const ICON={tree:"🌳",flower:"🌸",lake:"💧",house:"🏠",rock:"🪨",bulldoze:"⛏️"};
 const PAIR={"tree|tree":5,"flower|tree":6,"lake|tree":8,"flower|lake":6,"flower|house":10,"house|tree":6,"rock|tree":8,"lake|rock":5,"house|lake":6,"flower|flower":4,"lake|lake":6,"house|house":2,"house|rock":2,"flower|rock":3,"rock|rock":3};
 const COMBOS=[
- {id:"forest",pts:30,animal:null},{id:"deer",pts:50,animal:"🦌",rare:2},
- {id:"butterfly",pts:30,animal:"🦋",rare:1},{id:"duck",pts:40,animal:"🦆",rare:1},
- {id:"happiness",pts:30,animal:null},{id:"fox",pts:60,animal:"🦊",rare:2},
- {id:"wetland",pts:60,animal:null},{id:"spirit",pts:150,animal:"✨",rare:3}];
+ {id:"forest",pts:30,animal:null},{id:"deer",pts:50,animal:"deer",rare:2},
+ {id:"butterfly",pts:30,animal:"butterfly",rare:1},{id:"duck",pts:40,animal:"duck",rare:1},
+ {id:"happiness",pts:30,animal:null},{id:"fox",pts:60,animal:"fox",rare:2},
+ {id:"wetland",pts:60,animal:null},{id:"spirit",pts:150,animal:"spirit",rare:3}];
 const LANGS=["zh","en","ja","ko","es","fr"];
 const LANGNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español",fr:"Français"};
 // Brand name stays global; its localised subtitle and tagline switch with the UI.
@@ -28,25 +27,25 @@ function updateBrand(){
 }
 
 const L={
-zh:{challenge:"🏝️ 挑戰模式",free:"🎨 自由建造",best:"最高分",grade:"最佳評級",score:"生態分",turn:"回合",left:"空格",quests:"今日任務",confirm:"確認放置",cancel:"取消",will:"將觸發",guide:"生態圖鑑",combos:"生態組合",animals:"動物收藏",ach:"成就",daily:"每日任務",close:"關閉",again:"再建一座島",home:"回主選單",done:"島嶼完成！",expand:"島嶼擴建！",level:"島嶼等級",next:"下一級",max:"最高級",season:["春","夏","秋","冬"],stage:["荒蕪島嶼","棲地形成","萬物共生","夢幻生態島"],types:{tree:"樹木",flower:"花田",lake:"湖泊",house:"房屋",rock:"岩石",bulldoze:"拆除"},combo:{forest:"森林",deer:"小鹿來訪",butterfly:"蝴蝶飛舞",duck:"鴨子安家",happiness:"居民幸福",fox:"狐狸棲地",wetland:"濕地",spirit:"稀有精靈"},hint:{forest:"3 棵樹相鄰",deer:"森林旁有湖泊",butterfly:"花田旁有樹",duck:"湖旁長蘆葦（花或樹）",happiness:"房屋旁有花田",fox:"岩石旁有森林",wetland:"3 座湖泊相連",spirit:"森林＋濕地＋花田"},event:{meteor:"☄️ 流星雨",rainbow:"🌈 彩虹",harvest:"🌾 豐收季"},questDone:"任務完成",achUnlock:"成就解鎖",remove:"拆除",replace:"替換"},
-en:{challenge:"🏝️ Challenge",free:"🎨 Free Build",best:"Best",grade:"Best Grade",score:"Eco Score",turn:"Turn",left:"empty",quests:"Daily Quests",confirm:"Place",cancel:"Cancel",will:"Will trigger",guide:"Field Guide",combos:"Eco Combos",animals:"Animals",ach:"Achievements",daily:"Daily Quests",close:"Close",again:"Build Again",home:"Home",done:"Island Complete!",expand:"Island Expanded!",level:"Island Lv.",next:"next",max:"MAX",season:["Spring","Summer","Autumn","Winter"],stage:["Barren Isle","Habitat Forming","Life Together","Dream Eco Isle"],types:{tree:"Tree",flower:"Flowers",lake:"Lake",house:"House",rock:"Rock",bulldoze:"Remove"},combo:{forest:"Forest",deer:"Deer Visit",butterfly:"Butterflies",duck:"Ducks Settle",happiness:"Happy Residents",fox:"Fox Habitat",wetland:"Wetland",spirit:"Rare Spirit"},hint:{forest:"3 adjacent trees",deer:"Lake by a forest",butterfly:"Flowers by a tree",duck:"Reeds by lake (flower/tree)",happiness:"House by flowers",fox:"Rock by a forest",wetland:"3 connected lakes",spirit:"Forest + Wetland + Flowers"},event:{meteor:"☄️ Meteor Shower",rainbow:"🌈 Rainbow",harvest:"🌾 Harvest"},questDone:"Quest Complete",achUnlock:"Achievement",remove:"Remove",replace:"Replace"},
-ja:{challenge:"🏝️ チャレンジ",free:"🎨 自由建築",best:"最高得点",grade:"最高ランク",score:"生態スコア",turn:"ターン",left:"空き",quests:"今日の任務",confirm:"配置する",cancel:"取消",will:"発動",guide:"図鑑",combos:"生態コンボ",animals:"動物",ach:"実績",daily:"デイリー任務",close:"閉じる",again:"もう一度",home:"ホーム",done:"島完成！",expand:"島が拡張！",level:"島レベル",next:"次",max:"最大",season:["春","夏","秋","冬"],stage:["荒れた島","棲地形成","万物共生","夢幻の島"],types:{tree:"木",flower:"花畑",lake:"湖",house:"家",rock:"岩",bulldoze:"撤去"},combo:{forest:"森",deer:"鹿の来訪",butterfly:"蝶",duck:"鴨の棲家",happiness:"住民の幸福",fox:"狐の棲地",wetland:"湿地",spirit:"稀少な精霊"},hint:{forest:"木3本隣接",deer:"森の側に湖",butterfly:"花畑の側に木",duck:"湖畔の葦",happiness:"家の側に花畑",fox:"岩の側に森",wetland:"湖3つ連結",spirit:"森＋湿地＋花畑"},event:{meteor:"☄️ 流星雨",rainbow:"🌈 虹",harvest:"🌾 豊作"},questDone:"任務完了",achUnlock:"実績解除",remove:"撤去",replace:"置換"},
-ko:{challenge:"🏝️ 챌린지",free:"🎨 자유 건설",best:"최고점",grade:"최고 등급",score:"생태 점수",turn:"턴",left:"빈칸",quests:"오늘의 퀘스트",confirm:"배치",cancel:"취소",will:"발동",guide:"도감",combos:"생태 콤보",animals:"동물",ach:"업적",daily:"일일 퀘스트",close:"닫기",again:"다시 짓기",home:"홈",done:"섬 완성!",expand:"섬 확장!",level:"섬 레벨",next:"다음",max:"최대",season:["봄","여름","가을","겨울"],stage:["황무지 섬","서식지 형성","만물 공생","꿈의 생태섬"],types:{tree:"나무",flower:"꽃밭",lake:"호수",house:"집",rock:"바위",bulldoze:"철거"},combo:{forest:"숲",deer:"사슴 방문",butterfly:"나비",duck:"오리 정착",happiness:"주민 행복",fox:"여우 서식지",wetland:"습지",spirit:"희귀 정령"},hint:{forest:"나무 3그루 인접",deer:"숲 옆 호수",butterfly:"꽃밭 옆 나무",duck:"호숫가 갈대",happiness:"집 옆 꽃밭",fox:"바위 옆 숲",wetland:"호수 3개 연결",spirit:"숲+습지+꽃밭"},event:{meteor:"☄️ 유성우",rainbow:"🌈 무지개",harvest:"🌾 풍년"},questDone:"퀘스트 완료",achUnlock:"업적 달성",remove:"철거",replace:"교체"},
-es:{challenge:"🏝️ Desafío",free:"🎨 Construcción libre",best:"Récord",grade:"Mejor rango",score:"Puntos eco",turn:"Turno",left:"vacíos",quests:"Misiones diarias",confirm:"Colocar",cancel:"Cancelar",will:"Activará",guide:"Guía",combos:"Combos eco",animals:"Animales",ach:"Logros",daily:"Misiones diarias",close:"Cerrar",again:"Otra isla",home:"Inicio",done:"¡Isla completa!",expand:"¡Isla expandida!",level:"Isla Nv.",next:"siguiente",max:"MÁX",season:["Primavera","Verano","Otoño","Invierno"],stage:["Isla árida","Hábitat","Vida en común","Isla de ensueño"],types:{tree:"Árbol",flower:"Flores",lake:"Lago",house:"Casa",rock:"Roca",bulldoze:"Quitar"},combo:{forest:"Bosque",deer:"Visita del ciervo",butterfly:"Mariposas",duck:"Patos",happiness:"Vecinos felices",fox:"Hábitat del zorro",wetland:"Humedal",spirit:"Espíritu raro"},hint:{forest:"3 árboles juntos",deer:"Lago junto al bosque",butterfly:"Flores junto a un árbol",duck:"Juncos junto al lago",happiness:"Casa junto a flores",fox:"Roca junto al bosque",wetland:"3 lagos conectados",spirit:"Bosque+Humedal+Flores"},event:{meteor:"☄️ Lluvia de meteoros",rainbow:"🌈 Arcoíris",harvest:"🌾 Cosecha"},questDone:"Misión completa",achUnlock:"Logro",remove:"Quitar",replace:"Reemplazar"},
-fr:{challenge:"🏝️ Défi",free:"🎨 Construction libre",best:"Record",grade:"Meilleur rang",score:"Score éco",turn:"Tour",left:"vides",quests:"Quêtes du jour",confirm:"Placer",cancel:"Annuler",will:"Déclenchera",guide:"Guide",combos:"Combos éco",animals:"Animaux",ach:"Succès",daily:"Quêtes du jour",close:"Fermer",again:"Nouvelle île",home:"Accueil",done:"Île terminée !",expand:"Île agrandie !",level:"Île Nv.",next:"suivant",max:"MAX",season:["Printemps","Été","Automne","Hiver"],stage:["Île aride","Habitat","Vie ensemble","Île de rêve"],types:{tree:"Arbre",flower:"Fleurs",lake:"Lac",house:"Maison",rock:"Rocher",bulldoze:"Retirer"},combo:{forest:"Forêt",deer:"Visite du cerf",butterfly:"Papillons",duck:"Canards",happiness:"Habitants heureux",fox:"Habitat du renard",wetland:"Zone humide",spirit:"Esprit rare"},hint:{forest:"3 arbres adjacents",deer:"Lac près d'une forêt",butterfly:"Fleurs près d'un arbre",duck:"Roseaux au bord du lac",happiness:"Maison près des fleurs",fox:"Rocher près d'une forêt",wetland:"3 lacs connectés",spirit:"Forêt+Zone humide+Fleurs"},event:{meteor:"☄️ Pluie de météores",rainbow:"🌈 Arc-en-ciel",harvest:"🌾 Récolte"},questDone:"Quête terminée",achUnlock:"Succès",remove:"Retirer",replace:"Remplacer"}};
+zh:{challenge:"挑戰模式",free:"自由建造",best:"最高分",grade:"最佳評級",score:"生態分",turn:"回合",left:"空格",quests:"今日任務",confirm:"確認放置",cancel:"取消",will:"將觸發",guide:"生態圖鑑",combos:"生態組合",animals:"動物收藏",ach:"成就",daily:"每日任務",close:"關閉",again:"再建一座島",home:"回主選單",done:"島嶼完成！",expand:"島嶼擴建！",level:"島嶼等級",next:"下一級",max:"最高級",season:["春","夏","秋","冬"],stage:["荒蕪島嶼","棲地形成","萬物共生","夢幻生態島"],types:{tree:"樹木",flower:"花田",lake:"湖泊",house:"房屋",rock:"岩石",bulldoze:"拆除"},combo:{forest:"森林",deer:"小鹿來訪",butterfly:"蝴蝶飛舞",duck:"鴨子安家",happiness:"居民幸福",fox:"狐狸棲地",wetland:"濕地",spirit:"稀有精靈"},hint:{forest:"3 棵樹相鄰",deer:"森林旁有湖泊",butterfly:"花田旁有樹",duck:"湖旁長蘆葦（花或樹）",happiness:"房屋旁有花田",fox:"岩石旁有森林",wetland:"3 座湖泊相連",spirit:"森林＋濕地＋花田"},event:{meteor:"流星雨",rainbow:"彩虹",harvest:"豐收季"},questDone:"任務完成",achUnlock:"成就解鎖",remove:"拆除",replace:"替換"},
+en:{challenge:"Challenge",free:"Free Build",best:"Best",grade:"Best Grade",score:"Eco Score",turn:"Turn",left:"empty",quests:"Daily Quests",confirm:"Place",cancel:"Cancel",will:"Will trigger",guide:"Field Guide",combos:"Eco Combos",animals:"Animals",ach:"Achievements",daily:"Daily Quests",close:"Close",again:"Build Again",home:"Home",done:"Island Complete!",expand:"Island Expanded!",level:"Island Lv.",next:"next",max:"MAX",season:["Spring","Summer","Autumn","Winter"],stage:["Barren Isle","Habitat Forming","Life Together","Dream Eco Isle"],types:{tree:"Tree",flower:"Flowers",lake:"Lake",house:"House",rock:"Rock",bulldoze:"Remove"},combo:{forest:"Forest",deer:"Deer Visit",butterfly:"Butterflies",duck:"Ducks Settle",happiness:"Happy Residents",fox:"Fox Habitat",wetland:"Wetland",spirit:"Rare Spirit"},hint:{forest:"3 adjacent trees",deer:"Lake by a forest",butterfly:"Flowers by a tree",duck:"Reeds by lake (flower/tree)",happiness:"House by flowers",fox:"Rock by a forest",wetland:"3 connected lakes",spirit:"Forest + Wetland + Flowers"},event:{meteor:"Meteor Shower",rainbow:"Rainbow",harvest:"Harvest"},questDone:"Quest Complete",achUnlock:"Achievement",remove:"Remove",replace:"Replace"},
+ja:{challenge:"チャレンジ",free:"自由建築",best:"最高得点",grade:"最高ランク",score:"生態スコア",turn:"ターン",left:"空き",quests:"今日の任務",confirm:"配置する",cancel:"取消",will:"発動",guide:"図鑑",combos:"生態コンボ",animals:"動物",ach:"実績",daily:"デイリー任務",close:"閉じる",again:"もう一度",home:"ホーム",done:"島完成！",expand:"島が拡張！",level:"島レベル",next:"次",max:"最大",season:["春","夏","秋","冬"],stage:["荒れた島","棲地形成","万物共生","夢幻の島"],types:{tree:"木",flower:"花畑",lake:"湖",house:"家",rock:"岩",bulldoze:"撤去"},combo:{forest:"森",deer:"鹿の来訪",butterfly:"蝶",duck:"鴨の棲家",happiness:"住民の幸福",fox:"狐の棲地",wetland:"湿地",spirit:"稀少な精霊"},hint:{forest:"木3本隣接",deer:"森の側に湖",butterfly:"花畑の側に木",duck:"湖畔の葦",happiness:"家の側に花畑",fox:"岩の側に森",wetland:"湖3つ連結",spirit:"森＋湿地＋花畑"},event:{meteor:"流星雨",rainbow:"虹",harvest:"豊作"},questDone:"任務完了",achUnlock:"実績解除",remove:"撤去",replace:"置換"},
+ko:{challenge:"챌린지",free:"자유 건설",best:"최고점",grade:"최고 등급",score:"생태 점수",turn:"턴",left:"빈칸",quests:"오늘의 퀘스트",confirm:"배치",cancel:"취소",will:"발동",guide:"도감",combos:"생태 콤보",animals:"동물",ach:"업적",daily:"일일 퀘스트",close:"닫기",again:"다시 짓기",home:"홈",done:"섬 완성!",expand:"섬 확장!",level:"섬 레벨",next:"다음",max:"최대",season:["봄","여름","가을","겨울"],stage:["황무지 섬","서식지 형성","만물 공생","꿈의 생태섬"],types:{tree:"나무",flower:"꽃밭",lake:"호수",house:"집",rock:"바위",bulldoze:"철거"},combo:{forest:"숲",deer:"사슴 방문",butterfly:"나비",duck:"오리 정착",happiness:"주민 행복",fox:"여우 서식지",wetland:"습지",spirit:"희귀 정령"},hint:{forest:"나무 3그루 인접",deer:"숲 옆 호수",butterfly:"꽃밭 옆 나무",duck:"호숫가 갈대",happiness:"집 옆 꽃밭",fox:"바위 옆 숲",wetland:"호수 3개 연결",spirit:"숲+습지+꽃밭"},event:{meteor:"유성우",rainbow:"무지개",harvest:"풍년"},questDone:"퀘스트 완료",achUnlock:"업적 달성",remove:"철거",replace:"교체"},
+es:{challenge:"Desafío",free:"Construcción libre",best:"Récord",grade:"Mejor rango",score:"Puntos eco",turn:"Turno",left:"vacíos",quests:"Misiones diarias",confirm:"Colocar",cancel:"Cancelar",will:"Activará",guide:"Guía",combos:"Combos eco",animals:"Animales",ach:"Logros",daily:"Misiones diarias",close:"Cerrar",again:"Otra isla",home:"Inicio",done:"¡Isla completa!",expand:"¡Isla expandida!",level:"Isla Nv.",next:"siguiente",max:"MÁX",season:["Primavera","Verano","Otoño","Invierno"],stage:["Isla árida","Hábitat","Vida en común","Isla de ensueño"],types:{tree:"Árbol",flower:"Flores",lake:"Lago",house:"Casa",rock:"Roca",bulldoze:"Quitar"},combo:{forest:"Bosque",deer:"Visita del ciervo",butterfly:"Mariposas",duck:"Patos",happiness:"Vecinos felices",fox:"Hábitat del zorro",wetland:"Humedal",spirit:"Espíritu raro"},hint:{forest:"3 árboles juntos",deer:"Lago junto al bosque",butterfly:"Flores junto a un árbol",duck:"Juncos junto al lago",happiness:"Casa junto a flores",fox:"Roca junto al bosque",wetland:"3 lagos conectados",spirit:"Bosque+Humedal+Flores"},event:{meteor:"Lluvia de meteoros",rainbow:"Arcoíris",harvest:"Cosecha"},questDone:"Misión completa",achUnlock:"Logro",remove:"Quitar",replace:"Reemplazar"},
+fr:{challenge:"Défi",free:"Construction libre",best:"Record",grade:"Meilleur rang",score:"Score éco",turn:"Tour",left:"vides",quests:"Quêtes du jour",confirm:"Placer",cancel:"Annuler",will:"Déclenchera",guide:"Guide",combos:"Combos éco",animals:"Animaux",ach:"Succès",daily:"Quêtes du jour",close:"Fermer",again:"Nouvelle île",home:"Accueil",done:"Île terminée !",expand:"Île agrandie !",level:"Île Nv.",next:"suivant",max:"MAX",season:["Printemps","Été","Automne","Hiver"],stage:["Île aride","Habitat","Vie ensemble","Île de rêve"],types:{tree:"Arbre",flower:"Fleurs",lake:"Lac",house:"Maison",rock:"Rocher",bulldoze:"Retirer"},combo:{forest:"Forêt",deer:"Visite du cerf",butterfly:"Papillons",duck:"Canards",happiness:"Habitants heureux",fox:"Habitat du renard",wetland:"Zone humide",spirit:"Esprit rare"},hint:{forest:"3 arbres adjacents",deer:"Lac près d'une forêt",butterfly:"Fleurs près d'un arbre",duck:"Roseaux au bord du lac",happiness:"Maison près des fleurs",fox:"Rocher près d'une forêt",wetland:"3 lacs connectés",spirit:"Forêt+Zone humide+Fleurs"},event:{meteor:"Pluie de météores",rainbow:"Arc-en-ciel",harvest:"Récolte"},questDone:"Quête terminée",achUnlock:"Succès",remove:"Retirer",replace:"Remplacer"}};
 const ACH=[
- {id:"first",icon:"🌱",zh:"初次播種",en:"First Sprout",test:s=>s.placed>=1},
- {id:"forest",icon:"🌲",zh:"森林誕生",en:"Forest Born",test:s=>s.disc.has("forest")},
- {id:"deer",icon:"🦌",zh:"鹿的訪客",en:"Deer Friend",test:s=>s.disc.has("deer")},
- {id:"spirit",icon:"✨",zh:"精靈眷顧",en:"Spirit Blessed",test:s=>s.disc.has("spirit")},
- {id:"allcombo",icon:"🏆",zh:"生態大師",en:"Eco Master",test:s=>s.disc.size>=8},
- {id:"score500",icon:"⭐",zh:"500 分",en:"500 Points",test:s=>s.best>=500},
- {id:"score1000",icon:"🌟",zh:"1000 分",en:"1000 Points",test:s=>s.best>=1000},
- {id:"expand7",icon:"🏝️",zh:"島嶼擴建",en:"Island Grows",test:s=>s.maxN>=7},
- {id:"expand8",icon:"🗺️",zh:"大島嶼",en:"Grand Island",test:s=>s.maxN>=8},
- {id:"quest",icon:"🎯",zh:"任務達人",en:"Quest Pro",test:s=>s.questsDone>=1},
- {id:"quest3",icon:"👑",zh:"任務全清",en:"All Quests",test:s=>s.questsDone>=3},
- {id:"gradeS",icon:"💎",zh:"S 級島嶼",en:"S-Rank Island",test:s=>s.bestGrade==="S"}];
+ {id:"first",zh:"初次播種",en:"First Sprout",test:s=>s.placed>=1},
+ {id:"forest",zh:"森林誕生",en:"Forest Born",test:s=>s.disc.has("forest")},
+ {id:"deer",zh:"鹿的訪客",en:"Deer Friend",test:s=>s.disc.has("deer")},
+ {id:"spirit",zh:"精靈眷顧",en:"Spirit Blessed",test:s=>s.disc.has("spirit")},
+ {id:"allcombo",zh:"生態大師",en:"Eco Master",test:s=>s.disc.size>=8},
+ {id:"score500",zh:"500 分",en:"500 Points",test:s=>s.best>=500},
+ {id:"score1000",zh:"1000 分",en:"1000 Points",test:s=>s.best>=1000},
+ {id:"expand7",zh:"島嶼擴建",en:"Island Grows",test:s=>s.maxN>=7},
+ {id:"expand8",zh:"大島嶼",en:"Grand Island",test:s=>s.maxN>=8},
+ {id:"quest",zh:"任務達人",en:"Quest Pro",test:s=>s.questsDone>=1},
+ {id:"quest3",zh:"任務全清",en:"All Quests",test:s=>s.questsDone>=3},
+ {id:"gradeS",zh:"S 級島嶼",en:"S-Rank Island",test:s=>s.bestGrade==="S"}];
 // ---------- save ----------
 let save={best:0,bestGrade:"",lang:"zh",sound:true,mode:"challenge",disc:[],ach:[],animals:[],placed:0,maxN:6,questsDone:0,free:null,questDay:"",questProg:{},questClaimed:[],missionRecords:{},discoveries:[],dailyRecords:{}};
 const SAVE_KEY="sproutweave-save-v12",CHALLENGE_KEY="sproutweave-challenge-v12",DAILY_RUN_KEY="sproutweave-daily-runs-v12";
@@ -153,24 +152,24 @@ function gradeOf(s){return s>=1100?"S":s>=800?"A":s>=500?"B":"C"}
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function seedRand(seed){let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h=Math.imul(h^h>>>15,2246822519);h^=h>>>13;return(h>>>0)/4294967296}}
 const QUESTPOOL=[
- {id:"trees",icon:"🌳",goal:5,zh:"放置 5 棵樹",en:"Place 5 trees"},
- {id:"flowers",icon:"🌸",goal:4,zh:"放置 4 片花田",en:"Place 4 flower fields"},
- {id:"lakes",icon:"💧",goal:3,zh:"放置 3 座湖泊",en:"Place 3 lakes"},
- {id:"houses",icon:"🏠",goal:3,zh:"放置 3 間房屋",en:"Place 3 houses"},
- {id:"rocks",icon:"🪨",goal:4,zh:"放置 4 塊岩石",en:"Place 4 rocks"},
- {id:"place12",icon:"🧩",goal:12,zh:"放置 12 個物件",en:"Place 12 objects"},
- {id:"combo2",icon:"🔗",goal:2,zh:"觸發 2 種生態組合",en:"Trigger 2 combos"},
- {id:"score400",icon:"⭐",goal:400,zh:"生態分達到 400",en:"Reach 400 eco score"}];
+ {id:"trees",goal:5,zh:"放置 5 棵樹",en:"Place 5 trees"},
+ {id:"flowers",goal:4,zh:"放置 4 片花田",en:"Place 4 flower fields"},
+ {id:"lakes",goal:3,zh:"放置 3 座湖泊",en:"Place 3 lakes"},
+ {id:"houses",goal:3,zh:"放置 3 間房屋",en:"Place 3 houses"},
+ {id:"rocks",goal:4,zh:"放置 4 塊岩石",en:"Place 4 rocks"},
+ {id:"place12",goal:12,zh:"放置 12 個物件",en:"Place 12 objects"},
+ {id:"combo2",goal:2,zh:"觸發 2 種生態組合",en:"Trigger 2 combos"},
+ {id:"score400",goal:400,zh:"生態分達到 400",en:"Reach 400 eco score"}];
 function dailyQuests(){const r=seedRand(todayStr());const pool=[...QUESTPOOL];const out=[];
  while(out.length<3){out.push(pool.splice(Math.floor(r()*pool.length),1)[0])}return out}
 function ensureQuestDay(){if(save.questDay!==todayStr()){save.questDay=todayStr();save.questProg={};save.questClaimed=[];persist()}}
 function questBump(id,amt){if(mode!=="free")return;ensureQuestDay();save.questProg[id]=(save.questProg[id]||0)+amt;
  dailyQuests().forEach(q=>{if(q.id===id&&save.questProg[id]>=q.goal&&!save.questClaimed.includes(id)){
-  save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner("🎯 "+t().questDone+" +30");sfx("quest")}});
+  save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner(t().questDone+" +30");sfx("quest")}});
  persist();updateHUD()}
 function questSet(id,val){if(mode!=="free")return;ensureQuestDay();if(val>(save.questProg[id]||0)){save.questProg[id]=val;
  dailyQuests().forEach(q=>{if(q.id===id&&val>=q.goal&&!save.questClaimed.includes(id)){
-  save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner("🎯 "+t().questDone+" +30");sfx("quest")}});
+  save.questClaimed.push(id);save.questsDone++;bonusScore+=30;banner(t().questDone+" +30");sfx("quest")}});
  persist();updateHUD()}}
 // ---------- audio ----------
 let AC=null,ambientNodes=null;
@@ -233,7 +232,7 @@ function removableTiles(){
 function updateFinder(){
  const finder=$("emptyBtn"),removing=mode==="challenge"&&selectedType()==="bulldoze",tiles=removing?removableTiles():emptyTiles();
  finder.hidden=mode!=="challenge"||tiles.length===0||over;
- finder.textContent="⌖ "+(removing?v8Text().findPressure:help().find);finder.title=removing?v8Text().findPressure:hintText().emptyHelp;
+ finder.textContent=(removing?v8Text().findPressure:help().find);finder.title=removing?v8Text().findPressure:hintText().emptyHelp;
  finder.disabled=tiles.length===0||over;
 }
 function findEmpty(){
@@ -259,17 +258,17 @@ function nextBanner(){const b=$("banner");const msg=bannerQueue.shift();
  clearTimeout(bannerTimer);bannerTimer=setTimeout(nextBanner,2100)}
 function updateHUD(){
  const{score}=curScore(),lv=levelOf(score),thr=[0,200,450,750,1100,1100];
- $("scorePill").textContent="🌿 "+t().score+" "+score;
+ $("scorePill").textContent=t().score+" "+score;
  const empty=emptyTiles().length,h=hintText();
  $("boardEmpty").textContent=formatHint(h.remaining,empty);
  $("game").classList.toggle("free-mode",mode==="free");
  for(const [id,label] of [["seasonBtn",h.season+" · "+t().season[season]],["soundBtn",h.sound],["guideBtn",h.guide],["homeBtn",h.home],["buildHelpBtn",h.hint]]){$(id).title=label;$(id).setAttribute("aria-label",label)}
  updateFinder();
- $("turnPill").textContent=mode==="challenge"?("⏳ "+t().turn+" "+turn+"/"+missionLimit(missionId)):("🎨 "+t().free);
+ $("turnPill").textContent=mode==="challenge"?(t().turn+" "+turn+"/"+missionLimit(missionId)):(""+t().free);
  ensureQuestDay();const done=dailyQuests().filter(q=>save.questClaimed.includes(q.id)).length;
- $("questPill").hidden=mode==="challenge";$("questPill").textContent="🎯 "+done+"/3";
+ $("questPill").hidden=mode==="challenge";$("questPill").textContent=t().quests+" "+done+"/3";
  renderSettings();
- $("soundBtn").textContent=save.sound?"🔊":"🔇";
+ setControlIcon($("soundBtn"),save.sound?"sound":"mute");$("soundBtn").setAttribute("aria-pressed",String(save.sound));
  const lo=thr[lv-1],hi=thr[lv];$("levelfill").style.width=(lv>=5?100:Math.min(100,(score-lo)/(hi-lo)*100))+"%";
  $("stageLine").hidden=mode==="challenge";$("stageLine").textContent=mode==="challenge"?"":t().level+" Lv."+lv+" · "+t().stage[stageOf(score)]+(lv<5?(" · "+t().next+" "+hi):" · "+t().max);
  if(mode==="free")$("turnPill").classList.remove("turn-warning");
@@ -285,7 +284,7 @@ function renderToolbar(){
   const role={tree:"forest",lake:"water",flower:"pollinator",house:"homes",rock:"fox"};
   const toolSub=mode==="challenge"?"":type==="bulldoze"?"":BASE[type]+" pt";
   b.className="tool"+(selTool===type&&mode==="free"||mode==="challenge"&&selTool===i?" sel":"");
-  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.title=mode==="challenge"?(ecoText().tips[type]||t().types[type]):t().types[type];b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div>${toolSub?`<div class="pt">${toolSub}</div>`:""}`;
+  b.setAttribute("aria-pressed",b.classList.contains("sel"));b.title=mode==="challenge"?(ecoText().tips[type]||t().types[type]):t().types[type];b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span class="art-fallback"></span></span><div class="nm">${t().types[type]}</div>${toolSub?`<div class="pt">${toolSub}</div>`:""}`;
   b.onclick=()=>{const tile=preview?[preview.x,preview.y]:locatedTile;selTool=mode==="challenge"?i:type;preview=null;inspectedTile=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});resetEcoFeedback();updateFinder();
    if(mode==="challenge"){saveChallenge();if(tile&&(type==="bulldoze"?!!board[tile[1]][tile[0]]:!board[tile[1]][tile[0]]))showPreview(...tile)}};
   bar.appendChild(b)})}
@@ -307,9 +306,9 @@ function showPreview(x,y){
  const impact=mode==="challenge"?ecologyDelta(before.eco,after.eco):null;
  preview={x,y,type,delta,trig:trig.map(c=>c.id),impact,ecoAfter:after.eco};
  $("pvDelta").textContent=(delta>=0?"+":"")+delta;$("pvDelta").classList.toggle("negative",delta<0);
- $("pvText").textContent=(type==="bulldoze"?t().remove:ICON[type]+" "+t().types[type])+
+ $("pvText").textContent=(type==="bulldoze"?t().remove:t().types[type])+
   (trig.length?(" · "+t().will+" "+trig.map(c=>t().combo[c.id]).join("、")):"");
- $("confirmBtn").textContent="✔ "+(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
+ $("confirmBtn").textContent=(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
  $("previewBar").classList.add("show");$("buildHint").textContent=mode==="challenge"?hintText().confirm:hintText().freeConfirm;if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
 function confirmPlace(){
  if(!preview||over||pausedByHost||threeStarPromptOpen||hintOpen||settingsOpen)return;const{x,y,type,delta,trig,impact}=preview;
@@ -333,15 +332,15 @@ function confirmPlace(){
  // combos discovered
  const state=curScore(),has=state.has;let newCombo=0;
  if(state.eco?.weather&&state.eco.weather!==previousEco?.weather){banner(phaseLabel(state.eco.weather));sfx("event")}
- if(state.eco){const newFinds=EVO_KEYS.filter(k=>state.eco.metrics[k]>0&&!save.discoveries.includes(k));if(newFinds.length){save.discoveries.push(...newFinds);banner("✦ "+newFinds.map(k=>ecoText().metrics[k][0]).join(" · "));}}
+ if(state.eco){const newFinds=EVO_KEYS.filter(k=>state.eco.metrics[k]>0&&!save.discoveries.includes(k));if(newFinds.length){save.discoveries.push(...newFinds);banner(newFinds.map(k=>ecoText().metrics[k][0]).join(" · "));}}
  COMBOS.forEach(c=>{if(has[c.id]&&!save.disc.includes(c.id)){save.disc.push(c.id);newCombo++;
   if(c.animal&&!save.animals.includes(c.id))save.animals.push(c.id)}});
- if(trig.length){runLater(()=>{if(mode==="free")banner(trig.map(id=>(COMBOS.find(c=>c.id===id).animal||"🌿")+" "+t().combo[id]).join("  "));sfx("combo");
+ if(trig.length){runLater(()=>{if(mode==="free")banner(trig.map(id=>t().combo[id]).join("  "));sfx("combo");
    trig.forEach(id=>{if(["duck","fox","spirit","deer"].includes(id))runLater(()=>sfx(id),260)})},420)}
  if(newCombo)questBump("combo2",newCombo);
  questSet("score400",curScore().score);
  // season every 12 actions
- if(actions%12===0){season=(season+1)%4;if(mode==="free")banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season])}
+ if(actions%12===0){season=(season+1)%4;if(mode==="free")banner(t().season[season])}
  // expansion
  const score=curScore().score;
  if(mode==="free"){if(N===6&&score>=280)expand(7);else if(N===7&&score>=620)expand(8)}
@@ -359,13 +358,13 @@ function confirmPlace(){
 function expand(n){const nb=emptyBoard(n),na=emptyBoard(n).map(r=>r.map(()=>0));
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){nb[y][x]=board[y][x];na[y][x]=ages[y][x]}
  board=nb;ages=na;N=n;invalidateBoard();markExpansion();save.maxN=Math.max(save.maxN,n);animalPos={};
- banner("🏝️ "+t().expand+" "+n+"×"+n);sfx("combo");persist()}
+ banner(t().expand+" "+n+"×"+n);sfx("combo");persist()}
 function saveFree(){save.free={N,board,ages,bonusScore,season};persist()}
 function checkAchievements(){
  const ctx={placed:save.placed,disc:new Set(save.disc),best:save.best,maxN:save.maxN,
   questsDone:save.questsDone,bestGrade:save.bestGrade};
  ACH.forEach(a=>{if(!save.ach.includes(a.id)&&a.test(ctx)){save.ach.push(a.id);persist();
-  runLater(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
+  runLater(()=>banner(t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
 function endChallenge(advance=false){
  if(over||mode!=="challenge"||hintOpen||settingsOpen)return;
  closeThreeStarPrompt();
@@ -388,17 +387,17 @@ function showGuide(){
  const mkeys={forest:"forest",deer:"deer",butterfly:"pollinator",duck:"duck",happiness:"homes",fox:"fox",wetland:"water",spirit:"pollinator"};
  const hint=id=>mode==="challenge"?(id==="spirit"?ecoText().desc.spirit:ecoText().metrics[mkeys[id]][1]):t().hint[id];
  const comboRows=COMBOS.map(c=>{const known=save.disc.includes(c.id);
-  return`<div class="row${known?"":" locked"}"><span>${known?(c.animal||"🌿")+" "+t().combo[c.id]:"？？？"}</span>
+  return`<div class="row${known?"":" locked"}"><span>${known?guideArt(c.id)+t().combo[c.id]:"？？？"}</span>
    <span>${hint(c.id)} · ${c.pts}pt</span></div>`}).join("");
  const animalRows=COMBOS.filter(c=>c.animal).map(c=>{const known=save.animals.includes(c.id);
-  return`<div class="row rare${c.rare}${known?"":" locked"}"><span>${known?c.animal+" "+t().combo[c.id]:"◈ "+hint(c.id)}</span>
+  return`<div class="row rare${c.rare}${known?"":" locked"}"><span>${known?guideArt(c.id)+t().combo[c.id]:hint(c.id)}</span>
    <span>${"★".repeat(c.rare)}${"☆".repeat(3-c.rare)}</span></div>`}).join("");
- const achRows=ACH.map(a=>`<div class="row"><span>${save.ach.includes(a.id)?a.icon:"🔒"} ${save.lang==="zh"?a.zh:a.en}</span>
+ const achRows=ACH.map(a=>`<div class="row"><span>${save.ach.includes(a.id)?"":uiIcon("lock")} ${save.lang==="zh"?a.zh:a.en}</span>
   <span>${save.ach.includes(a.id)?"✔":""}</span></div>`).join("");
  const questRows=dailyQuests().map(q=>{const p=Math.min(save.questProg[q.id]||0,q.goal);
-  return`<div class="row"><span>${q.icon} ${save.lang==="zh"?q.zh:q.en}</span><b>${p}/${q.goal}${save.questClaimed.includes(q.id)?" ✔":""}</b></div>
+  return`<div class="row"><span>${save.lang==="zh"?q.zh:q.en}</span><b>${p}/${q.goal}${save.questClaimed.includes(q.id)?" ✔":""}</b></div>
   <div class="qbar"><i style="width:${p/q.goal*100}%"></i></div>`}).join("");
- $("guideCard").innerHTML=`<h2>📖 ${t().guide}</h2>${mode==="challenge"?("<p>"+ecoText().rules+"</p>"+(MISSIONS[missionId].land?"<p>"+terrainText().guide+"</p>":"")+(MISSIONS[missionId].weather?PHASES.slice(1).map((phase,i)=>"<p><b>"+phaseLabel(phase)+"</b> · "+eventText().rules[i+1]+"</p>").join(""):"")):""}<h3>${t().combos}</h3>${comboRows}
+ $("guideCard").innerHTML=`<h2>${t().guide}</h2>${mode==="challenge"?("<p>"+ecoText().rules+"</p>"+(MISSIONS[missionId].land?"<p>"+terrainText().guide+"</p>":"")+(MISSIONS[missionId].weather?PHASES.slice(1).map((phase,i)=>"<p><b>"+phaseLabel(phase)+"</b> · "+eventText().rules[i+1]+"</p>").join(""):"")):""}<h3>${t().combos}</h3>${comboRows}
   <h3>${t().animals}</h3>${animalRows}${discoveryGuide()}${mode==="free"?("<h3>"+t().daily+"</h3>"+questRows):""}
   <h3>${t().ach} ${save.ach.length}/12</h3>${achRows}
   <div style="text-align:center"><button id="guideClose">${t().close}</button></div>`;
@@ -440,7 +439,7 @@ function showMenu(){
  const c=campaignText(),p=campaignProgress(),active=readChallenge();
  $("btnChallenge").textContent=t().challenge;$("btnFree").textContent=t().free;renderDailyMenu();
  ensureQuestDay();
- $("menuMeta").innerHTML='<div class="menu-campaign"><span>🏅 '+c.cleared+' <b>'+p.cleared+'/'+LEVEL_IDS.length+'</b></span><span>★ '+c.stars+' <b>'+p.stars+'/'+LEVEL_IDS.length*3+'</b></span><span>✦ '+v8Text().atlas+' <b>'+save.discoveries.length+'/4</b></span></div><div class="menu-progress"><i style="width:'+p.cleared/LEVEL_IDS.length*100+'%"></i></div>'+(active?'<button id="resumeRunBtn">'+c.resume+' · '+levelNumber(active.missionId)+'</button>':p.cleared===LEVEL_IDS.length?c.complete:c.current+' · '+levelNumber(p.next)+' '+levelName(p.next));
+ $("menuMeta").innerHTML='<div class="menu-campaign"><span>'+c.cleared+' <b>'+p.cleared+'/'+LEVEL_IDS.length+'</b></span><span>'+c.stars+' <b>'+p.stars+'/'+LEVEL_IDS.length*3+'</b></span><span>'+v8Text().atlas+' <b>'+save.discoveries.length+'/4</b></span></div><div class="menu-progress"><i style="width:'+p.cleared/LEVEL_IDS.length*100+'%"></i></div>'+(active?'<button id="resumeRunBtn">'+c.resume+' · '+levelNumber(active.missionId)+'</button>':p.cleared===LEVEL_IDS.length?c.complete:c.current+' · '+levelNumber(p.next)+' '+levelName(p.next));
  if(active)$("resumeRunBtn").onclick=()=>startGame("challenge",active.missionId);
  drawPreviewIsland()}
 function fillLang(sel){sel.innerHTML=LANGS.map(l=>`<option value="${l}">${LANGNAME[l]}</option>`).join("");
@@ -499,7 +498,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()
 window.addEventListener("pagehide",pauseGame);
 window.addEventListener("pageshow",resumeGame);
 
-setupHintControls();setupDailyControls();
+setupUiIcons();setupHintControls();setupDailyControls();
 fillLang($("langSel"));fillLang($("langSelMenu"));
 document.documentElement.lang=save.lang==="zh"?"zh-Hant":save.lang;
 persist();showMenu();startRender();

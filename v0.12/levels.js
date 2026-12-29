@@ -3,7 +3,6 @@
 const MISSIONS={
  "level01": {
   "number": 1,
-  "icon": "🌱",
   "limit": 7,
   "goals": [
    [
@@ -43,7 +42,6 @@ const MISSIONS={
  },
  "level02": {
   "number": 2,
-  "icon": "🦆",
   "limit": 8,
   "goals": [
    [
@@ -82,7 +80,6 @@ const MISSIONS={
  },
  "level03": {
   "number": 3,
-  "icon": "🦋",
   "limit": 10,
   "goals": [
    [
@@ -125,7 +122,6 @@ const MISSIONS={
  },
  "level04": {
   "number": 4,
-  "icon": "🦊",
   "limit": 11,
   "goals": [
    [
@@ -167,7 +163,6 @@ const MISSIONS={
  },
  "level05": {
   "number": 5,
-  "icon": "🏡",
   "limit": 12,
   "goals": [
    [
@@ -211,7 +206,6 @@ const MISSIONS={
  },
  "level06": {
   "number": 6,
-  "icon": "🔧",
   "limit": 7,
   "goals": [
    [
@@ -247,7 +241,6 @@ const MISSIONS={
  },
  "level07": {
   "number": 7,
-  "icon": "🌳",
   "limit": 12,
   "goals": [
    [
@@ -289,7 +282,6 @@ const MISSIONS={
  },
  "level08": {
   "number": 8,
-  "icon": "🪷",
   "limit": 12,
   "goals": [
    [
@@ -330,7 +322,6 @@ const MISSIONS={
  },
  "level09": {
   "number": 9,
-  "icon": "🏘️",
   "limit": 14,
   "goals": [
    [
@@ -376,7 +367,6 @@ const MISSIONS={
  },
  "level10": {
   "number": 10,
-  "icon": "🌼",
   "limit": 17,
   "goals": [
    [
@@ -423,7 +413,6 @@ const MISSIONS={
  },
  "level11": {
   "number": 11,
-  "icon": "💧",
   "limit": 10,
   "goals": [
    [
@@ -461,7 +450,6 @@ const MISSIONS={
  },
  "level12": {
   "number": 12,
-  "icon": "🦌",
   "limit": 13,
   "goals": [
    [
@@ -500,7 +488,6 @@ const MISSIONS={
  },
  "level13": {
   "number": 13,
-  "icon": "🦆",
   "limit": 15,
   "goals": [
    [
@@ -539,7 +526,6 @@ const MISSIONS={
  },
  "level14": {
   "number": 14,
-  "icon": "🏡",
   "limit": 20,
   "goals": [
    [
@@ -589,7 +575,6 @@ const MISSIONS={
  },
  "level15": {
   "number": 15,
-  "icon": "🌳",
   "limit": 19,
   "goals": [
    [
@@ -638,7 +623,6 @@ const MISSIONS={
  },
  "level16": {
   "number": 16,
-  "icon": "🪷",
   "limit": 20,
   "goals": [
    [
@@ -684,7 +668,6 @@ const MISSIONS={
  },
  "level17": {
   "number": 17,
-  "icon": "✨",
   "limit": 22,
   "goals": [
    [
@@ -734,7 +717,6 @@ const MISSIONS={
  },
  "level18": {
   "number": 18,
-  "icon": "🏘️",
   "limit": 17,
   "goals": [
    [
@@ -774,7 +756,6 @@ const MISSIONS={
  },
  "level19": {
   "number": 19,
-  "icon": "🦊",
   "limit": 20,
   "goals": [
    [
@@ -821,7 +802,6 @@ const MISSIONS={
  },
  "level20": {
   "number": 20,
-  "icon": "🦋",
   "limit": 23,
   "goals": [
    [
@@ -872,7 +852,6 @@ const MISSIONS={
  },
  "level21": {
   "number": 21,
-  "icon": "🌿",
   "limit": 18,
   "goals": [
    [
@@ -915,7 +894,6 @@ const MISSIONS={
  },
  "level22": {
   "number": 22,
-  "icon": "🦌",
   "limit": 23,
   "goals": [
    [
@@ -965,7 +943,6 @@ const MISSIONS={
  },
  "level23": {
   "number": 23,
-  "icon": "🦆",
   "limit": 24,
   "goals": [
    [
@@ -1015,7 +992,6 @@ const MISSIONS={
  },
  "level24": {
   "number": 24,
-  "icon": "🌟",
   "limit": 24,
   "goals": [
    [
@@ -1073,7 +1049,6 @@ const MISSIONS={
 Object.assign(MISSIONS,{
  "level25": {
   "number": 25,
-  "icon": "⛰️",
   "limit": 7,
   "goals": [
    [
@@ -1125,7 +1100,6 @@ Object.assign(MISSIONS,{
  },
  "level26": {
   "number": 26,
-  "icon": "💧",
   "limit": 8,
   "goals": [
    [
@@ -1172,7 +1146,6 @@ Object.assign(MISSIONS,{
  },
  "level27": {
   "number": 27,
-  "icon": "🏘️",
   "limit": 9,
   "goals": [
    [
@@ -1220,7 +1193,6 @@ Object.assign(MISSIONS,{
  },
  "level28": {
   "number": 28,
-  "icon": "🦌",
   "limit": 13,
   "goals": [
    [
@@ -1277,7 +1249,6 @@ Object.assign(MISSIONS,{
  },
  "level29": {
   "number": 29,
-  "icon": "🦊",
   "limit": 9,
   "goals": [
    [
@@ -1326,7 +1297,6 @@ Object.assign(MISSIONS,{
  },
  "level30": {
   "number": 30,
-  "icon": "🌉",
   "limit": 12,
   "goals": [
    [
@@ -1387,7 +1357,6 @@ Object.assign(MISSIONS,{
  },
  "level31": {
   "number": 31,
-  "icon": "🛠️",
   "limit": 12,
   "goals": [
    [
@@ -1444,7 +1413,6 @@ Object.assign(MISSIONS,{
  },
  "level32": {
   "number": 32,
-  "icon": "🪷",
   "limit": 12,
   "goals": [
    [
@@ -1495,7 +1463,6 @@ Object.assign(MISSIONS,{
  },
  "level33": {
   "number": 33,
-  "icon": "🌳",
   "limit": 14,
   "goals": [
    [
@@ -1553,7 +1520,6 @@ Object.assign(MISSIONS,{
  },
  "level34": {
   "number": 34,
-  "icon": "🌼",
   "limit": 13,
   "goals": [
    [
@@ -1610,7 +1576,6 @@ Object.assign(MISSIONS,{
  },
  "level35": {
   "number": 35,
-  "icon": "🗺️",
   "limit": 19,
   "goals": [
    [
@@ -1678,7 +1643,6 @@ Object.assign(MISSIONS,{
  },
  "level36": {
   "number": 36,
-  "icon": "🌟",
   "limit": 24,
   "goals": [
    [
@@ -1753,7 +1717,6 @@ Object.assign(MISSIONS,{
 Object.assign(MISSIONS,{
  "level37": {
   "number": 37,
-  "icon": "☀️",
   "limit": 9,
   "goals": [
    [
@@ -1801,7 +1764,6 @@ Object.assign(MISSIONS,{
  },
  "level38": {
   "number": 38,
-  "icon": "🌧️",
   "limit": 9,
   "goals": [
    [
@@ -1849,7 +1811,6 @@ Object.assign(MISSIONS,{
  },
  "level39": {
   "number": 39,
-  "icon": "🐣",
   "limit": 10,
   "goals": [
    [
@@ -1897,7 +1858,6 @@ Object.assign(MISSIONS,{
  },
  "level40": {
   "number": 40,
-  "icon": "🦌",
   "limit": 10,
   "goals": [
    [
@@ -1946,7 +1906,6 @@ Object.assign(MISSIONS,{
  },
  "level41": {
   "number": 41,
-  "icon": "🌦️",
   "limit": 12,
   "goals": [
    [
@@ -2002,7 +1961,6 @@ Object.assign(MISSIONS,{
  },
  "level42": {
   "number": 42,
-  "icon": "🌱",
   "limit": 16,
   "goals": [
    [

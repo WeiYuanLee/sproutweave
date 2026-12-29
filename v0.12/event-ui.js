@@ -8,9 +8,9 @@ const EVENT_COPY={
  es:{titles:["Agua en sequía","Flores bajo la lluvia","Cría de aves","Nuevos cervatillos","Entre sol y lluvia","Ciclo de la vida"],phase:["Buen tiempo","Sequía","Temporada de lluvia","Temporada de cría"],rules:["Consulta el pronóstico y prepara hábitats.","Los lagos limpios aislados sin árboles tranquilos vecinos se secan. Otro lago limpio o un árbol tranquilo conserva el agua.","La lluvia rellena lagos. Las flores junto a 2+ lagos limpios se inundan si no hay un árbol tranquilo o roca al lado.","Mantén el hábitat de cría dos turnos consecutivos en temporada para recibir crías."],now:"Tiempo actual",next:"Próximo evento",turnAt:"Tras turno {n}",until:"En {n} turnos",last:"Hasta terminar el nivel",preview:"Tras colocar",dry:"Lagos secos",flood:"Flores inundadas",ready:"Hábitat de cría en preparación",metrics:{droughtReady:["Lagos resistentes","En sequía: lago limpio junto a árbol tranquilo u otro lago limpio"],rainShelter:["Flores protegidas","En lluvia: flores de orilla junto a árbol tranquilo o roca"],ducklings:["Patitos","Dos turnos de cría: lago con 2+ árboles tranquilos/flores no inundadas, incluida 1+ flor"],fawns:["Cervatillos","Dos turnos de cría: bosque tranquilo de 3+ árboles junto a 2+ lagos limpios"],droughtRecord:["Récord de sequía","Máximo de lagos resistentes durante la sequía de este nivel"]}},
  fr:{titles:["Eau en saison sèche","Fleurs sous la pluie","Nid des oiseaux","Nouveaux faons","Entre soleil et pluie","Cycle de la vie"],phase:["Beau temps","Sécheresse","Saison des pluies","Saison des naissances"],rules:["Consultez les prévisions et préparez les habitats.","Les lacs propres isolés sans arbre calme voisin s'assèchent. Un lac propre ou arbre calme voisin retient l'eau.","La pluie remplit les lacs. Les fleurs près de 2+ lacs propres sont inondées sans arbre calme ni rocher voisin.","Maintenez l'habitat de reproduction deux tours consécutifs pendant la saison pour accueillir les petits."],now:"Météo actuelle",next:"Prochain événement",turnAt:"Après le tour {n}",until:"Dans {n} tours",last:"Jusqu'à la fin du niveau",preview:"Après placement",dry:"Lacs asséchés",flood:"Fleurs inondées",ready:"Habitat de reproduction en préparation",metrics:{droughtReady:["Lacs résistants","En sécheresse : lac propre près d'un arbre calme ou d'un autre lac propre"],rainShelter:["Fleurs protégées","En pluie : fleurs de rive près d'un arbre calme ou rocher"],ducklings:["Canetons","Deux tours de reproduction : lac près de 2+ arbres calmes/fleurs non inondées, dont 1+ fleur"],fawns:["Faons","Deux tours de reproduction : forêt calme de 3+ arbres près de 2+ lacs propres"],droughtRecord:["Record de sécheresse","Maximum de lacs résistants pendant la sécheresse de ce niveau"]}}
 };
-const PHASES=["clear","drought","rain","breeding"],PHASE_ICONS=["☀️","🌡️","🌧️","🐣"];
+const PHASES=["clear","drought","rain","breeding"];
 const eventText=()=>EVENT_COPY[save.lang]||EVENT_COPY.en;
-function phaseLabel(p){const i=PHASES.indexOf(p);return PHASE_ICONS[i]+" "+eventText().phase[i]}
+function phaseLabel(p){const i=PHASES.indexOf(p);return eventText().phase[i]}
 function eventInfo(ec,after){
  const el=$("weatherPanel"),schedule=MISSIONS[missionId]?.weather;
  el.hidden=!schedule||mode!=="challenge";if(el.hidden)return;
@@ -23,6 +23,6 @@ function eventInfo(ec,after){
  +'<div class="weather-counts">'+(ec.weather==="drought"||after?.weather==="drought"?count(u.dry,ec.dry.size,after?.dry.size):'')+(ec.weather==="rain"||after?.weather==="rain"?count(u.flood,ec.flooded.size,after?.flooded.size):'')+(ec.weather==="breeding"||after?.weather==="breeding"?count(u.ready,ec.nursery.duck.length+ec.nursery.deer.length-ec.ducklings.size-ec.fawns.size,after?after.nursery.duck.length+after.nursery.deer.length-after.ducklings.size-after.fawns.size:undefined):'')+'</div>';
 }
 function eventTileNote(ec,id){
- const u=eventText();if(ec.dry.has(id))return "⚠ "+u.dry+" · "+u.rules[1];
- if(ec.flooded.has(id))return "⚠ "+u.flood+" · "+u.rules[2];return "";
+ const u=eventText();if(ec.dry.has(id))return u.dry+" · "+u.rules[1];
+ if(ec.flooded.has(id))return u.flood+" · "+u.rules[2];return "";
 }

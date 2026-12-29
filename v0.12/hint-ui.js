@@ -23,7 +23,7 @@ function renderSettings(){
  $("settingsBtn").title=title;$("settingsBtn").setAttribute("aria-label",title);
  $("settingsTitle").textContent=title;$("languageLabel").textContent=language;$("seasonLabel").textContent=seasonTitle;
  $("langSel").setAttribute("aria-label",language);$("seasonDescription").textContent=desc;
- $("seasonBtn").textContent=["🌸","☀️","🍂","❄️"][season]+" "+t().season[season]+" ›";
+ $("seasonBtn").textContent=t().season[season]+" ›";
  $("settingsClose").textContent=t().close;$("settingsCloseX").setAttribute("aria-label",t().close);
 }
 function openSettings(){
@@ -43,7 +43,7 @@ function openHint(title,body,kind="general",atlas=false){
  if(threeStarPromptOpen||over||hintOpen||settingsOpen)return;
  hintOpen=true;hintKind=kind;hintReturn=document.activeElement||null;
  $("hintTitle").textContent=title;$("hintBody").innerHTML=body;$("hintClose").textContent=t().close;
- $("hintCloseX").setAttribute("aria-label",t().close);$("hintAtlas").hidden=!atlas;$("hintAtlas").textContent="✦ "+v8Text().atlas;
+ $("hintCloseX").setAttribute("aria-label",t().close);$("hintAtlas").hidden=!atlas;$("hintAtlas").textContent=v8Text().atlas;
  $("game").inert=true;$("hintModal").classList.add("show");$("hintClose").focus?.();
 }
 function closeHint(restore=true){
@@ -61,7 +61,7 @@ function openGoalHint(index){
 function openBuildHint(){
  const type=selectedType(),h=hintText(),u=ecoText();
  const tip=mode==="challenge"&&type?u.tips[type]||"":"";
- openHint(h.hint,'<p class="hint-rule">'+h.control+'</p>'+(type?'<div class="hint-section"><b>'+h.selected+' · '+ICON[type]+' '+t().types[type]+'</b>'+(tip?'<p>'+tip+'</p>':'')+'</div>':'')+'<p class="hint-muted">'+(mode==="challenge"?u.inspect+" · "+h.confirm:h.freeConfirm)+'</p><small>'+h.keyboard+'</small>',"build");
+ openHint(h.hint,'<p class="hint-rule">'+h.control+'</p>'+(type?'<div class="hint-section"><b>'+h.selected+' · '+t().types[type]+'</b>'+(tip?'<p>'+tip+'</p>':'')+'</div>':'')+'<p class="hint-muted">'+(mode==="challenge"?u.inspect+" · "+h.confirm:h.freeConfirm)+'</p><small>'+h.keyboard+'</small>',"build");
 }
 function weatherHintBody(){
  const ec=curScore().eco;if(!ec?.weather)return "";
@@ -75,7 +75,7 @@ function openStatusHint(){
  const stats=['forest','water','pressure'].map(k=>'<span class="hint-stat">'+u.metrics[k][0]+' <b>'+m[k]+'</b></span>').join("");
  const land=MISSIONS[missionId]?.land;
  const terrain=land?'<div class="hint-section"><b>'+v.routes+' / '+h.status+'</b><p>'+v.guide+'</p></div>':"";
- const evo=EVO_KEYS.filter(k=>ec.metrics[k]>0).map(k=>EVO_ICONS[k]+" "+u.metrics[k][0]+" ×"+ec.metrics[k]).join(" · ");
+ const evo=EVO_KEYS.filter(k=>ec.metrics[k]>0).map(k=>u.metrics[k][0]+" ×"+ec.metrics[k]).join(" · ");
  openHint(h.status,'<div class="hint-stats">'+stats+'</div><p class="hint-muted">'+u.legend+'</p>'+terrain+weatherHintBody()+(evo?'<p>'+evo+'</p>':"")+'<small>'+u.rules+'</small>',"status",true);
 }
 function openImpactHint(){

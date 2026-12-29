@@ -8,14 +8,14 @@ const DAILY_COPY={
  fr:{title:"Défi quotidien",today:"Aujourd'hui",recent:"7 derniers jours",clears:"Terminés",best:"Record personnel",score:"Score éco",resume:"Reprendre",play:"Jouer",replay:"Rejouer",list:"Défis quotidiens",fresh:"Non joué",newBest:"Nouveau record personnel !",finish:"Terminer le défi",passed:"Défi quotidien réussi !",failed:"Défi quotidien incomplet",rule:"Une île différente chaque jour. Carte et objets sont fixes pour une même date ; rejouez pour améliorer votre record.",history:"Rejouez les sept derniers jours. La campagne est indépendante.",names:["Bosquet jumeau","Rive aux lotus","Village et bois","Migration en montagne","Eau en sécheresse","Jardin sous la pluie","Nouvelle vie"]}
 };
 const dailyText=()=>DAILY_COPY[save.lang]||DAILY_COPY.en;
-function dailyTitle(id){const m=MISSIONS[id],d=dailyText();return m.icon+" "+d.title+" · "+d.names[m.dailyTemplate]+" · "+m.dailyDate.slice(5)}
+function dailyTitle(id){const m=MISSIONS[id],d=dailyText();return d.title+" · "+d.names[m.dailyTemplate]+" · "+m.dailyDate.slice(5)}
 function dailySummary(today=dailyDate()){
  const dates=recentDailyDays(today),records=dates.map(day=>save.dailyRecords[day]);
  return {dates,clears:records.filter(r=>r?.cleared).length,stars:records.reduce((sum,r)=>sum+(r?.stars||0),0)};
 }
 function renderDailyMenu(){
  const d=dailyText(),day=dailyDate(),record=save.dailyRecords[day],id=dailyMissionId(day);
- $("btnDaily").textContent="📅 "+d.title+(record?" · ★ "+record.stars+"/3":readChallenge(id)?" · "+d.resume:"");
+ $("btnDaily").textContent=d.title+(record?" · ★ "+record.stars+"/3":readChallenge(id)?" · "+d.resume:"");
 }
 let dailyPickerOpen=false;
 function closeDailyPicker(restore=true){
@@ -25,14 +25,14 @@ function closeDailyPicker(restore=true){
 }
 function renderDailyPicker(today=dailyDate()){
  const d=dailyText(),p=dailySummary(today),u=ecoText(),c=campaignText();
- $("dailyTitle").textContent="📅 "+d.title;$("dailyIntro").textContent=d.rule;
+ $("dailyTitle").textContent=d.title;$("dailyIntro").textContent=d.rule;
  $("dailyHistory").textContent=d.history;$("dailyClose").textContent=t().close;
  $("dailySummary").textContent=d.recent+" · "+d.clears+" "+p.clears+"/7 · ★ "+p.stars+"/21";
  const list=$("dailyList");list.innerHTML="";
  p.dates.forEach((day,i)=>{
   const id=dailyMissionId(day),m=MISSIONS[id],r=save.dailyRecords[day],active=readChallenge(id),b=document.createElement("button");
   b.type="button";b.className="daily-choice"+(i===0?" daily-today":"")+(r?.cleared?" daily-cleared":"");
-  b.dataset&&(b.dataset.day=day);const name=m.icon+" "+d.names[m.dailyTemplate];
+  b.dataset&&(b.dataset.day=day);const name=d.names[m.dailyTemplate];
   const stars="★".repeat(r?.stars||0)+"☆".repeat(3-(r?.stars||0));
   const status=active?d.resume:r?d.replay:d.play;
   const [metric,target,op]=m.goals[0],condition=u.metrics[metric][1]+" · "+(op==="max"?"≤":"≥")+target;
@@ -47,7 +47,7 @@ function dailyMissionResults(id,ec,score){
  const goals=missionProgress(id,ec),stars=missionStars(id,ec),passed=missionClear(id,ec);
  const {record,improved}=makeDailyRecord(save.dailyRecords[day],stars,score,turn,passed);
  save.dailyRecords[day]=record;
- return '<div class="result-heading"><h2>'+(passed?d.passed:d.failed)+'</h2><p>'+dailyTitle(id)+'</p></div><div class="result-stars">'+("★".repeat(stars)+"☆".repeat(3-stars))+'</div><div class="result-score">'+score+' <small>'+t().score+'</small></div><div class="result-turns">'+turn+'/'+missionLimit(id)+' '+c.turns+'</div>'+(improved&&passed?'<div class="reward">✦ '+d.newBest+'</div>':'')+'<div class="daily-result-best"><b>'+d.best+'</b><span>★ '+record.stars+'/3 · '+record.best+' '+d.score+' · '+record.bestTurns+' '+c.turns+'</span></div><div class="result-goals">'+goals.map((g,i)=>'<div class="row"><span>'+(g.done?"✓ ":"○ ")+(i===0?c.main+' · ':'')+u.metrics[g.key][0]+'</span><b>'+g.value+(g.op==="max"?" ≤ ":"/")+g.target+'</b></div>').join("")+'</div>'+(!passed?'<p class="result-rule">'+c.require+'</p>':'')+'<div class="result-actions"><button id="retryBtn">'+d.replay+'</button><button id="againBtn" class="ghost">'+d.list+'</button><button id="endHomeBtn" class="ghost">'+t().home+'</button></div>';
+ return '<div class="result-heading"><h2>'+(passed?d.passed:d.failed)+'</h2><p>'+dailyTitle(id)+'</p></div><div class="result-stars">'+("★".repeat(stars)+"☆".repeat(3-stars))+'</div><div class="result-score">'+score+' <small>'+t().score+'</small></div><div class="result-turns">'+turn+'/'+missionLimit(id)+' '+c.turns+'</div>'+(improved&&passed?'<div class="reward">'+d.newBest+'</div>':'')+'<div class="daily-result-best"><b>'+d.best+'</b><span>★ '+record.stars+'/3 · '+record.best+' '+d.score+' · '+record.bestTurns+' '+c.turns+'</span></div><div class="result-goals">'+goals.map((g,i)=>'<div class="row"><span>'+(g.done?"✓ ":"○ ")+(i===0?c.main+' · ':'')+u.metrics[g.key][0]+'</span><b>'+g.value+(g.op==="max"?" ≤ ":"/")+g.target+'</b></div>').join("")+'</div>'+(!passed?'<p class="result-rule">'+c.require+'</p>':'')+'<div class="result-actions"><button id="retryBtn">'+d.replay+'</button><button id="againBtn" class="ghost">'+d.list+'</button><button id="endHomeBtn" class="ghost">'+t().home+'</button></div>';
 }
 function setupDailyControls(){
  $("btnDaily").onclick=()=>renderDailyPicker();

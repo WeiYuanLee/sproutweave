@@ -353,3 +353,24 @@ header .logo{color:#265a43;font-size:14px;font-weight:900;letter-spacing:.075em;
  .daily-name{font-size:14px}
  .daily-stars{font-size:14px}
 }
+
+/* v0.12.1 — quiet visual language: text, existing art, functional line icons. */
+.ui-icon{display:inline-block;width:20px;height:20px;vertical-align:middle;flex:none;pointer-events:none}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;color:#315b44;--icon-surface:#e8f1e6}
+.iconbtn:hover{--icon-surface:#d2e7d5}
+.iconbtn .ui-icon{width:22px;height:22px}
+.hint-button .ui-icon{width:17px;height:17px}
+.level-state .ui-icon,.card .row .ui-icon{width:14px;height:14px}
+#boardControls #ecoToggle{display:inline-flex;align-items:center;gap:6px}
+#ecoToggle::before{content:"";width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;flex:none}
+#ecoToggle[aria-pressed="true"]::before{background:currentColor}
+#ecoToggle[aria-pressed="false"]::before{background:transparent}
+#ecoAlert::before,#boardNotice::before{content:"!";display:inline-grid;place-items:center;width:15px;height:15px;border:1px solid currentColor;border-radius:50%;margin-right:5px;font-size:10px;font-weight:900;vertical-align:middle}
+#menu .modebtn{letter-spacing:.025em}
+.guide-art{width:36px;height:32px;object-fit:contain;vertical-align:middle;margin-right:6px}
+.discovery-icon{display:grid;place-items:center;width:40px;flex:none}
+.discovery-icon .guide-art{width:40px;height:38px;margin:0}
+.tool-art.fallback .art-fallback{display:block;background:linear-gradient(145deg,#dbe9d3,#b1cbae);width:22px;height:22px;border:1px solid #86ab8c;border-radius:7px;transform:rotate(45deg)}
+.tool-art.fallback .art-fallback::before{content:none}
+.result-stars,.level-stars,.daily-stars,#missionCount,#dailySummary,.daily-result-best{font-variant-emoji:text}
+@media(max-width:740px){.iconbtn .ui-icon{width:19px;height:19px}}

@@ -6,7 +6,7 @@ function boot(){
  function el(id){const classes=new Set();let html="";return{style:{},dataset:{},className:"",classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},contains(k){return classes.has(k)},toggle(k,b){b?classes.add(k):classes.delete(k)}},children:[],getContext(){return canvasCtx},appendChild(e){this.children.push(e)},setAttribute(k,v){if(k==="data-goal")this.dataset.goal=v},addEventListener(){},get innerHTML(){return html},set innerHTML(v){html=v;this.children=[]},textContent:"",getBoundingClientRect(){return {left:0,top:0,width:760,height:590}}}}
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,el(id));return els.get(id)};
  const context=vm.createContext({console,Date,Math,performance,Image:class{constructor(){this.complete=false}},matchMedia:()=>({matches:false}),document:{getElementById:get,createElement:el,documentElement:{lang:""},hidden:false,addEventListener(){},querySelector(){return null}},window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
- for(const name of ["levels.js","daily.js","ecology.js","terrain-ui.js","event-ui.js","eco-ui.js","campaign-ui.js","daily-ui.js","hint-ui.js","scene.js","game.js"])vm.runInContext(fs.readFileSync(name,"utf8"),context,{filename:name});
+ for(const name of ["levels.js","daily.js","ecology.js","terrain-ui.js","event-ui.js","eco-ui.js","campaign-ui.js","daily-ui.js","hint-ui.js","ui-icons.js","scene.js","game.js"])vm.runInContext(fs.readFileSync(name,"utf8"),context,{filename:name});
  return {run:s=>vm.runInContext(s,context),get};
 }
 const plans=require("./level-plans.cjs");
@@ -554,3 +554,26 @@ assert.ok(get("endCard").innerHTML.includes(run('dailyText().passed')));
 assert.equal(storage.get("sproutweave-challenge-v12"),campaignActive);
 get("againBtn").onclick();assert.ok(run('dailyPickerOpen'));get("dailyClose").onclick();
 console.log("PASS: actual daily three-star finish, result and return-to-archive actions.");
+
+// v0.12.1: intentional line icons and existing sprite art instead of native emoji.
+// Text stars and checkmarks are intentionally retained as game status symbols.
+const nativeEmoji=/[\u{1F000}-\u{1FAFF}\u2600-\u2604\u2614\u2615\u2699\u26A0\u26C4\u26C5\u26F0-\u26FF\u2728\u2744\u2B50\uFE0F]/u;
+const cleanText=(value,label)=>assert.ok(!nativeEmoji.test(value),label+" contains native emoji");
+for(const file of fs.readdirSync(".").filter(f=>/\.(js|html)$/.test(f)))cleanText(fs.readFileSync(file,"utf8"),file);
+for(const lang of ["zh","en","ja","ko","es","fr"]){
+ run('save.lang="'+lang+'";showMenu();renderDailyPicker()');
+ for(const id of ["btnChallenge","btnFree","btnDaily","dailyTitle","dailySummary","menuMeta"])cleanText(get(id).innerHTML+get(id).textContent,id+" "+lang);
+ for(const entry of get("dailyList").children)cleanText(entry.innerHTML,lang+" daily");
+ get("dailyClose").onclick();
+ run('renderMissionPicker(6)');
+ for(const entry of get("missionList").children)cleanText(entry.innerHTML,lang+" campaign");
+ run('startGame("challenge","level42");updateHUD()');
+ for(const id of ["soundBtn","guideBtn","homeBtn","settingsBtn","statusBtn"])assert.ok(get(id).innerHTML.includes("<svg"),id);
+ for(const id of ["scorePill","turnPill","missionName","missionCount","weatherPanel","ecoSummary","boardEmpty","seasonBtn"])cleanText(get(id).innerHTML+get(id).textContent,id+" "+lang);
+ run('save.disc=["forest"];showGuide()');
+ assert.ok(get("guideCard").innerHTML.includes("assets/tree.webp"));
+ cleanText(get("guideCard").innerHTML,lang+" guide");
+ get("guideClose").onclick();
+ run('showMenu()');
+}
+console.log("PASS: consistent line controls, existing guide art, and emoji-free interface in all six locales.");

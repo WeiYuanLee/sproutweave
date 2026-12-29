@@ -30,6 +30,6 @@ function inspectTerrainTile(x,y){
  }
  const title=kind==="#"?v.ridge:v.shoal,desc=kind==="#"?v.ridgeHelp:v.shoalHelp;
  preview=null;locatedTile=null;inspectedTile=[x,y];$("previewBar").classList.remove("show");
- ecoGoals();setBoardNotice("⚠ "+title);
+ ecoGoals();setBoardNotice(title);
  $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+title+'</strong><span class="terrain-warning">'+desc+'</span>';
 }

@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sproutweave 生息之島</title>
-<link rel="stylesheet" href="style.css?v=1200">
+<link rel="stylesheet" href="style.css?v=1201">
 </head><body>
 <div id="app">
  <section id="menu" aria-label="Main menu">
@@ -17,20 +17,20 @@
  </section>
  <section id="game">
   <header>
-   <span class="logo">🌱 SPROUTWEAVE</span>
+   <span class="logo">SPROUTWEAVE</span>
    <span class="pill score" id="scorePill" aria-live="polite"></span><span class="pill" id="turnPill"></span>
    <span class="pill" id="questPill"></span>
    <span style="flex:1"></span>
    <button class="iconbtn" id="soundBtn" title="sound"></button>
-   <button class="iconbtn" id="guideBtn">📖</button>
-   <button class="iconbtn" id="homeBtn">🏠</button>
-   <button class="iconbtn" id="settingsBtn" type="button">⚙</button>
+   <button class="iconbtn" id="guideBtn" type="button"></button>
+   <button class="iconbtn" id="homeBtn" type="button"></button>
+   <button class="iconbtn" id="settingsBtn" type="button"></button>
   </header>
   <div id="levelbar"><div id="levelfill"></div></div>
   <div id="stageLine"></div>
   <div class="play-layout">
    <section id="missionPanel" hidden aria-label="Ecology challenge">
-    <div class="mission-head"><strong id="missionName"></strong><span id="missionCount"></span><button id="statusBtn" class="hint-button" type="button">ⓘ</button></div>
+    <div class="mission-head"><strong id="missionName"></strong><span id="missionCount"></span><button id="statusBtn" class="hint-button" type="button"></button></div>
     <div id="goalGrid"></div><div id="missionUrgent" hidden role="status"></div><button id="ecoAlert" type="button" hidden></button>
     <div id="weatherPanel" hidden></div><div id="terrainPanel" hidden></div>
     <div id="ecoDetailSource" hidden><div id="ecoSummary"></div><div id="evolutionStatus"></div></div>
@@ -47,7 +47,7 @@
   </div>
  </section>
 </div>
-<div id="ver">v0.12</div>
+<div id="ver">v0.12.1</div>
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="card hint-card"><div class="hint-head"><h2 id="settingsTitle"></h2><button id="settingsCloseX" class="ghost" type="button">×</button></div><label id="languageLabel" for="langSel"></label><select id="langSel"></select><div class="settings-season"><div><strong id="seasonLabel"></strong><small id="seasonDescription"></small></div><button id="seasonBtn" type="button"></button></div><button id="settingsClose" class="hint-close" type="button"></button></div></div>
 <div class="modal" id="hintModal" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><div class="card hint-card"><div class="hint-head"><h2 id="hintTitle"></h2><button id="hintCloseX" class="ghost" aria-label="Close">×</button></div><div id="hintBody"></div><button id="hintAtlas" class="ghost" hidden></button><button id="hintClose" class="hint-close"></button></div></div>
 <div class="modal" id="guideModal"><div class="card" id="guideCard"></div></div>
@@ -60,15 +60,16 @@
 <div class="modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyTitle"><div class="card daily-card">
  <h2 id="dailyTitle"></h2><p id="dailyIntro"></p><div id="dailySummary"></div><div id="dailyList"></div><p id="dailyHistory"></p><button class="ghost" id="dailyClose" type="button"></button>
 </div></div>
-<script src="levels.js?v=1200"></script>
-<script src="daily.js?v=1200"></script>
-<script src="ecology.js?v=1200"></script>
-<script src="terrain-ui.js?v=1200"></script>
-<script src="event-ui.js?v=1200"></script>
-<script src="eco-ui.js?v=1200"></script>
-<script src="campaign-ui.js?v=1200"></script>
-<script src="daily-ui.js?v=1200"></script>
-<script src="hint-ui.js?v=1200"></script>
-<script src="scene.js?v=1200"></script>
-<script src="game.js?v=1200"></script>
+<script src="levels.js?v=1201"></script>
+<script src="daily.js?v=1201"></script>
+<script src="ecology.js?v=1201"></script>
+<script src="terrain-ui.js?v=1201"></script>
+<script src="event-ui.js?v=1201"></script>
+<script src="eco-ui.js?v=1201"></script>
+<script src="campaign-ui.js?v=1201"></script>
+<script src="daily-ui.js?v=1201"></script>
+<script src="hint-ui.js?v=1201"></script>
+<script src="ui-icons.js?v=1201"></script>
+<script src="scene.js?v=1201"></script>
+<script src="game.js?v=1201"></script>
 </body></html>
