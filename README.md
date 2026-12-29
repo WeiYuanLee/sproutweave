@@ -21,4 +21,5 @@ Three challenge choices are sampled without replacement.
 ## Compatibility
 Keeps `sproutweave-save` localStorage format. No breaking score-rule changes.
 Desktop and mobile target 60 FPS; adaptive quality reduces decorative effects if sustained frame pacing worsens.
+Append `?debug=1` to the URL to display draw FPS, RAF FPS, average render CPU time, and adaptive quality mode.
 YouTube Playables SDK integration and physical iOS/Android measurements are future validation tasks.

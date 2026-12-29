@@ -19,6 +19,13 @@ const worldCtx=document.getElementById("board").getContext("2d",{alpha:false});
 let sceneKey="",menuKey="",lastRAF=0,rafId=0,worldTime=0,frameCount=0,drawCost=0,quality="high",avgFrame=16.7,slowFrames=0;
 let spawnFX=new Map(),expansionAt=-99999,creatures=[],wildRevision=-1,worldAmbient=[],lastDraw=0;
 let pausedWorld=false,menuDrawAt=0;
+let perfPanel=null,perfAt=0,perfFrames=0,perfLastCount=0;
+if(typeof location!=="undefined"&&new URLSearchParams(location.search).get("debug")==="1"){
+ perfPanel=document.createElement("div");perfPanel.id="performanceDiagnostic";
+ perfPanel.setAttribute("aria-label","Performance diagnostics");
+ perfPanel.style.cssText="position:fixed;bottom:8px;left:8px;z-index:30;pointer-events:none;padding:7px 10px;border-radius:10px;background:#153f35ee;color:#f4f8df;font:12px/1.5 monospace;box-shadow:0 2px 7px #0003";
+ document.body.appendChild(perfPanel);
+}
 const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const seed=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -80,7 +87,7 @@ function terrain(c,b,n,ss,stage,hero=false){
   if(type!=="lake"){for(let i=0;i<6;i++){const gx=cx+(seed(i+x*13,y+9)-.5)*tw*.78,gy=cy+(seed(x+9,i+y*17)-.5)*th*.8;grassBlade(c,gx,gy,tw/112,living?"#50754277":"#8c895554")}}
   c.restore();
   // Readable but deliberately understated tile seams.
-  diamond(c,cx,cy,tw-.9,th-.9,null,living?"#42633a36":"#9a8d624d",1);
+  diamond(c,cx,cy,tw-.9,th-.9,null,living?"#42633a52":"#9a8d6275",1.25);
   c.strokeStyle="#fff8d350";c.lineWidth=1.3;c.beginPath();c.moveTo(cx-tw/2+1,cy);c.lineTo(cx,cy-th/2+1);c.lineTo(cx+tw/2-1,cy);c.stroke();
   if(type==="lake"){
    const wide=tw*.93,high=th*.91;
@@ -177,13 +184,24 @@ function drawPreviewIsland(){
  const canvas=document.getElementById("preview"),ctx=canvas.getContext("2d",{alpha:false});
  const k="summer:"+assetEpoch;
  if(menuKey!==k){terrain(menuCtx,demo,6,1,3,true);menuKey=k}
- ctx.drawImage(menuCanvas,0,0);
+ ctx.drawImage(menuCanvas,0,0);drawOceanGlints(ctx,worldTime,6);
  const drawList=[];
  for(let y=0;y<6;y++)for(let x=0;x<6;x++)if(demo[y][x]!=="lake")drawList.push({order:x+y,type:demo[y][x],q:iso(x,y,6),age:3});
  for(const a of demoWild)drawList.push({order:a.x+a.y+.14,animal:a});
  drawList.sort((a,b)=>a.order-b.order);
  for(const o of drawList)if(o.animal)drawCreature(ctx,o.animal,6,1,worldTime);else drawObject(ctx,o.type,o.q,1,o.age,false,worldTime);
  drawBreeze(ctx,worldTime,1,8);
+}
+function drawOceanGlints(c,clock,n){
+ if(reduceMotion)return;
+ const q=iso(0,0,n),mid=iso(n-1,n-1,n),halfW=n*q.tw/2,halfH=n*q.th/2;
+ const cy=(q.cy+mid.cy)/2;
+ for(let i=0;i<(quality==="high"?12:5);i++){
+  let x=(seed(i,285)*760+clock*.009)%760,y=seed(i,171)*SCENE_H;
+  if(Math.abs(x-380)/halfW+Math.abs(y-cy-16)/(halfH+32)<1.13)continue;
+  const a=.10+.07*Math.sin(clock*.002+i),len=9+seed(i,53)*18;
+  c.strokeStyle="rgba(225,245,217,"+a+")";c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+len*.5,y-2,x+len,y);c.stroke();
+ }
 }
 function drawBreeze(c,clock,ss,count){
  if(reduceMotion)return;
@@ -214,7 +232,7 @@ function drawWorld(dt){
  const k=[boardRevision,N,season,stage].join(":");
  if(sceneKey!==k){terrain(baseCtx,board,N,season,stage);sceneKey=k}
  if(wildRevision!==boardRevision)rebuildCreatures();
- c.drawImage(baseCanvas,0,0);
+ c.drawImage(baseCanvas,0,0);drawOceanGlints(c,worldTime,N);
  drawWater(c,worldTime);
  // Score preview is a layer, not a re-render of the board.
  if(preview){const q=iso(preview.x,preview.y,N);diamond(c,q.cx,q.cy,q.tw-2,q.th-2,preview.type==="bulldoze"?"#ef876b44":"#f8e8a66b","#fff5c2",2.5);
@@ -250,15 +268,21 @@ function frame(ts){
  const dt=Math.min(45,elapsed);worldTime+=dt;
  const menu=document.getElementById("menu").style.display!=="none";
  const activeModal=document.querySelector(".modal.show");
- const targetInterval=menu?100:(activeModal||reduceMotion)?66:quality==="low"?30:0;
+ const targetInterval=menu?32:(activeModal||reduceMotion)?66:quality==="low"?30:0;
  if(ts-lastDraw>=targetInterval){
   const start=performance.now();
   if(menu)drawPreviewIsland();else drawWorld(Math.min(80,lastDraw?ts-lastDraw:dt));
   lastDraw=ts;frameCount++;drawCost=drawCost*.95+Math.min(100,performance.now()-start)*.05;
  }
+ if(perfPanel){
+  if(!perfAt){perfAt=ts;perfLastCount=frameCount}
+  if(ts-perfAt>=750){const fps=(frameCount-perfLastCount)*1000/(ts-perfAt);
+   perfPanel.textContent=Math.round(fps)+" draw FPS · "+Math.round(1000/avgFrame)+" rAF FPS · "+drawCost.toFixed(1)+" ms · "+quality;
+   perfAt=ts;perfLastCount=frameCount}
+ }
  rafId=requestAnimationFrame(frame);
 }
-function stopRender(){pausedWorld=true;cancelAnimationFrame(rafId);rafId=0;lastRAF=0}
+function stopRender(){pausedWorld=true;cancelAnimationFrame(rafId);rafId=0;lastRAF=0;perfAt=0;}
 function startRender(){pausedWorld=false;lastRAF=0;if(!rafId&&!document.hidden)rafId=requestAnimationFrame(frame)}
 // Non-sensitive local diagnostics for QA (does not send any data).
 window.sproutweaveDiagnostics=()=>({quality,frameMs:+avgFrame.toFixed(2),drawMs:+drawCost.toFixed(2),frames:frameCount,animals:creatures.length,boardRevision});
