@@ -121,3 +121,14 @@ header .logo{color:#265a43;font-size:14px;font-weight:900;letter-spacing:.075em;
  .card .campaign-tab{font-size:10px;padding:7px 1px;min-height:37px}
  #campaignSummary{font-size:12px}.goal-rank{font-size:9px}
 }
+
+/* v0.9.1: clear decision, no per-frame work or new assets. */
+#threeStarModal{z-index:30}
+.three-star-card{max-width:390px;text-align:center;padding:25px 22px}
+.three-star-card .result-stars{font-size:48px;line-height:1.2;margin-bottom:10px}
+.three-star-card h2{font-size:clamp(20px,5.5vw,25px);color:#1d603f;margin:0 0 8px}
+#threeStarLevel{font-size:13px;font-weight:750;color:#47735b;margin:0 0 15px}
+#threeStarBody{font-size:15px;line-height:1.6;color:#365d49;margin:0 0 17px}
+.three-star-actions{display:grid;gap:8px}
+.three-star-actions button{width:100%;margin:0;min-height:48px;font-size:15px}
+.three-star-actions button:focus-visible{outline:3px solid #ba8c3b;outline-offset:3px}

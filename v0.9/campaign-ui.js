@@ -26,6 +26,40 @@ const CAMPAIGN={
  select:"Choisir un niveau",level:"Niveau ",suffix:"",rule:"Atteignez l’objectif principal et au moins un bonus (2 étoiles).",locked:"Terminez le niveau précédent",main:"Objectif principal",bonus:"Bonus",cleared:"Terminé",resume:"Reprendre",current:"Niveau suivant",next:"Niveau suivant",list:"Choix du niveau",finish:"Terminer le niveau",passed:"Niveau réussi !",failed:"Niveau incomplet",unlocked:"Niveau suivant débloqué",complete:"Tous les niveaux réussis !",abandon:"Choisir un autre niveau abandonne la partie inachevée.",turns:"tours",stars:"Étoiles",bestTurns:"Moins de tours",continue:"Reprendre le défi",hint:"Suivez l’objectif principal et prévisualisez l’habitat.",require:"Atteignez l’objectif principal et au moins 2 étoiles."
  }
 };
+// Prompt shown only for committed three-star states, never hypothetical previews.
+const THREE_STAR_COPY={
+ zh:{title:"三項任務全部達成！",body:"你已獲得三星。要繼續建造這座島，還是前往下一關？",keep:"繼續建造",next:"前往下一關",last:"你已獲得三星。要繼續建造這座島，還是完成挑戰？",finish:"完成挑戰"},
+ en:{title:"All three goals complete!",body:"You've earned three stars. Keep building this island or go to the next level?",keep:"Keep building",next:"Next level",last:"You've earned three stars. Keep building or finish the challenge?",finish:"Finish challenge"},
+ ja:{title:"3つの目標をすべて達成！",body:"星3つを獲得しました。建築を続けますか？ 次のステージに進みますか？",keep:"建築を続ける",next:"次のステージへ",last:"星3つを獲得しました。建築を続けるか、チャレンジを終了しますか？",finish:"チャレンジ終了"},
+ ko:{title:"목표 3개 모두 달성!",body:"별 3개를 획득했습니다. 건설을 계속하거나 다음 레벨로 이동하세요.",keep:"계속 건설",next:"다음 레벨로",last:"별 3개를 획득했습니다. 건설을 계속하거나 도전을 완료하세요.",finish:"도전 완료"},
+ es:{title:"¡Tres objetivos completados!",body:"Has conseguido tres estrellas. ¿Seguir construyendo o pasar al siguiente nivel?",keep:"Seguir construyendo",next:"Siguiente nivel",last:"Has conseguido tres estrellas. ¿Seguir construyendo o terminar el desafío?",finish:"Terminar desafío"},
+ fr:{title:"Les trois objectifs sont atteints !",body:"Vous avez obtenu trois étoiles. Continuer à construire ou passer au niveau suivant ?",keep:"Continuer à construire",next:"Niveau suivant",last:"Vous avez obtenu trois étoiles. Continuer à construire ou terminer le défi ?",finish:"Terminer le défi"}
+};
+const threeStarText=()=>THREE_STAR_COPY[save.lang]||THREE_STAR_COPY.en;
+function closeThreeStarPrompt(){
+ if(!threeStarPromptOpen)return;
+ threeStarPromptOpen=false;
+ $("threeStarModal").classList.remove("show");
+ $("game").inert=false;
+}
+function continueThreeStar(){
+ if(!threeStarPromptOpen)return;
+ threeStarPromptSeen=true;
+ closeThreeStarPrompt();saveChallenge();$("board").focus?.();
+}
+function checkThreeStarPrompt(){
+ if(mode!=="challenge"||over||threeStarPromptOpen||threeStarPromptSeen||missionStars(missionId,curScore().eco)!==3)return;
+ const copy=threeStarText(),next=nextMission(missionId);
+ $("threeStarTitle").textContent=copy.title;
+ $("threeStarLevel").textContent=missionTitle(missionId);
+ $("threeStarBody").textContent=next?copy.body:copy.last;
+ $("threeStarKeep").textContent=copy.keep;
+ $("threeStarNext").textContent=next?copy.next+" ›":copy.finish;
+ threeStarPromptOpen=true;
+ $("game").inert=true;
+ $("threeStarModal").classList.add("show");
+ $("threeStarNext").focus?.();
+}
 const campaignText=()=>CAMPAIGN[save.lang]||CAMPAIGN.en;
 function levelNumber(id){const c=campaignText();return c.level+MISSIONS[id].number+c.suffix}
 function levelName(id){return campaignText().titles[MISSIONS[id].number-1]}

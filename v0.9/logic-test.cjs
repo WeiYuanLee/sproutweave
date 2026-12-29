@@ -37,6 +37,7 @@ function perform(x,y,type){
  assert.equal(run('preview?.type'),type,"valid offered action");
  assert.equal(run('JSON.stringify(board)'),before,"preview is nonmutating");
  const delta=run('preview.delta');
+ assert.equal(run('threeStarPromptOpen'),false,"preview never opens the dialog");
  run('confirmPlace();drawWorld(16.67)');
  assert.equal(run('turn'),turn+1);
  assert.equal(run('curScore().score'),score+delta,"exact preview vs committed score");
@@ -47,6 +48,7 @@ for(const step of plans.level01.slice(0,4))perform(...step);
 assert.equal(run('missionStars(missionId,curScore().eco)'),2);
 assert.equal(run('missionClear(missionId,curScore().eco)'),true);
 assert.equal(get("finishBtn").hidden,false);
+assert.equal(run("threeStarPromptOpen"),false,"two stars do not interrupt the game");
 const state=run('JSON.stringify({missionId,board,turn,choices})');run('showMenu()');
 ({run,get}=boot());run('startGame("challenge")');assert.equal(run('JSON.stringify({missionId,board,turn,choices})'),state);
 get("finishBtn").onclick();assert.equal(run('save.missionRecords.level01.stars'),2);assert.equal(run('save.missionRecords.level01.cleared'),true);
@@ -55,6 +57,46 @@ assert.equal(run('save.missionRecords.level01.bestTurns'),4);
 assert.ok(get("endCard").innerHTML.includes('id="nextBtn"'));
 get("nextBtn").onclick();assert.equal(run('missionId'),"level02");assert.equal(run('turn'),0);
 run('clearChallenge();showMenu();startGame("challenge","level01")');
+for(const step of plans.level01)perform(...step);
+assert.equal(run('threeStarPromptOpen'),true);
+assert.equal(get("game").inert,true);
+assert.equal(get("threeStarTitle").textContent,"三項任務全部達成！");
+assert.equal(run('turn'),5);
+assert.equal(run('save.missionRecords.level01.stars'),2,"not settled before user chooses");
+run('showPreview(5,5);confirmPlace()');assert.equal(run('turn'),5,"modal blocks building");
+({run,get}=boot());run('startGame("challenge")');
+assert.equal(run('threeStarPromptOpen'),true,"unanswered prompt returns after reload");
+get("threeStarKeep").onclick();
+assert.equal(run('threeStarPromptOpen'),false);
+assert.equal(get("game").inert,false);
+assert.equal(run('turn'),5);
+assert.equal(run('readChallenge().threeStarPromptSeen'),true);
+({run,get}=boot());run('startGame("challenge")');
+assert.equal(run('threeStarPromptOpen'),false,"continuation persists across reload");
+run('showPreview(...emptyTiles()[0]);confirmPlace()');
+assert.equal(run('turn'),6);
+assert.equal(run('threeStarPromptOpen'),false,"no repeated prompt");
+get("finishBtn").onclick();
+assert.equal(run('save.missionRecords.level01.stars'),3);
+get("nextBtn").onclick();
+run('clearChallenge();startGame("challenge","level01")');
+for(const step of plans.level01)perform(...step);
+assert.equal(run('threeStarPromptOpen'),true,"new attempt prompts anew");
+const runsBefore=run('save.missionRecords.level01.runs');
+get("threeStarNext").onclick();get("threeStarNext").onclick();
+assert.equal(run('save.missionRecords.level01.runs'),runsBefore+1,"direct next settles exactly once");
+assert.equal(run('missionId'),"level02");assert.equal(run('turn'),0);
+assert.equal(run('threeStarPromptOpen'),false);
+assert.equal(get("endModal").classList.contains("show"),false);
+run('clearChallenge();startGame("challenge","level01")');
+for(const step of plans.level01.slice(0,4))perform(...step);
+run('turn=missionLimit(missionId)-1');
+perform(...plans.level01[4]);
+assert.equal(run('over'),true,"last turn settles normally");
+assert.equal(run('threeStarPromptOpen'),false);
+assert.equal(get("endModal").classList.contains("show"),true);
+get("nextBtn").onclick();
+console.log("PASS: three-star trigger after placement, continue, persisted acknowledgement, unanswered reload, modal input block, one-click next, last-turn settlement.");
 
 // Replay all stages through the actual game, use every offer, preview, placement, removal,
 // rendering, autosave, finish, persistent records, and sequential unlock transitions.
@@ -64,9 +106,10 @@ for(const [id,plan] of Object.entries(plans)){
  assert.equal(run('missionId'),id);
  assert.equal(run('turn'),0);
  assert.equal(run('canRemove(missionId)'),Number(id.slice(5))>=6);
- for(const step of plan){perform(...step);actions++}
+ for(const step of plan){if(run("threeStarPromptOpen"))get("threeStarKeep").onclick();perform(...step);actions++}
  assert.equal(run('missionStars(missionId,curScore().eco)'),3,id);
  assert.equal(run('missionClear(missionId,curScore().eco)'),true,id);
+ if(run("threeStarPromptOpen"))get("threeStarKeep").onclick();
  get("finishBtn").onclick();
  assert.equal(run(`save.missionRecords.${id}.cleared`),true,id);
  assert.equal(run(`save.missionRecords.${id}.stars`),3,id);
@@ -74,6 +117,13 @@ for(const [id,plan] of Object.entries(plans)){
  const next=run(`nextMission("${id}")`);if(next)assert.equal(run(`missionUnlocked("${next}")`),true,id);
  else assert.ok(get("endCard").innerHTML.includes("全部關卡完成"));
 }
+run('clearChallenge();startGame("challenge","level24")');
+for(const step of plans.level24){if(run("threeStarPromptOpen"))get("threeStarKeep").onclick();perform(...step)}
+assert.equal(run("threeStarPromptOpen"),true);
+assert.equal(get("threeStarNext").textContent,"完成挑戰");
+get("threeStarNext").onclick();
+assert.equal(run("over"),true);assert.equal(run("readChallenge()"),null);
+assert.ok(get("endCard").innerHTML.includes("全部關卡完成"));
 assert.equal(run('campaignProgress().cleared'),24);assert.equal(run('campaignProgress().stars'),72);
 assert.equal(run('save.missionRecords.level01.bestTurns'),4);
 assert.equal(run('save.discoveries.length'),4);
@@ -97,7 +147,8 @@ assert.ok(run('preview?.type==="bulldoze"'));assert.ok(run('preview.impact.delta
 run('confirmPlace();showMenu()');const resumed=run('JSON.stringify({missionId,board,turn,choices})');
 ({run,get}=boot());run('startGame("challenge")');assert.equal(run('JSON.stringify({missionId,board,turn,choices})'),resumed);
 assert.equal(run('turn'),1);
-run('clearChallenge();startGame("challenge","level12")');for(const step of plans.level12)perform(...step);
+run('clearChallenge();startGame("challenge","level12")');for(const step of plans.level12){if(run("threeStarPromptOpen"))get("threeStarKeep").onclick();perform(...step)}
+if(run("threeStarPromptOpen"))get("threeStarKeep").onclick();
 assert.equal(run('curScore().eco.metrics.rareDeer'),1);assert.ok(run('creatures.some(c=>c.id==="goldDeer")'));
 run('selTool=3;showPreview(2,1)');assert.ok(run('preview.ecoAfter.metrics.rareDeer===0'));
 run('confirmPlace();drawWorld(16)');assert.ok(run('!creatures.some(c=>c.id==="goldDeer")'));
@@ -109,6 +160,12 @@ for(const lang of ["zh","en","ja","ko","es","fr"]){
  assert.equal(get("brandSubtitle").textContent,run('BRAND[save.lang][0]'));
  assert.equal(run('campaignText().titles.length'),24);
  assert.ok(run('LEVEL_IDS.every(id=>!!levelName(id))'));
+ run('clearChallenge();startGame("challenge","level01")');
+ for(const step of plans.level01)perform(...step);
+ assert.equal(get("threeStarTitle").textContent,run("threeStarText().title"));
+ assert.equal(get("threeStarKeep").textContent,run("threeStarText().keep"));
+ assert.equal(get("threeStarNext").textContent,run('threeStarText().next+" ›"'));
+ get("threeStarKeep").onclick();run('showMenu()');
  run('renderMissionPicker(3)');
  for(const card of get("missionList").children)assert.ok(!card.innerHTML.includes("undefined"));
  run('updateHUD()');assert.ok(get("goalGrid").innerHTML.includes(run('campaignText().main')));

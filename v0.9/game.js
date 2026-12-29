@@ -83,7 +83,7 @@ function readChallenge(){
 }
 function saveChallenge(){
  if(mode!=="challenge"||over)return;
- try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify({missionId,N,board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView}))}catch(e){}
+ try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify({missionId,N,board,ages,bonusScore,season,choices,selTool,turn,actions,ecoView,threeStarPromptSeen}))}catch(e){}
 }
 function clearChallenge(){try{localStorage.removeItem(CHALLENGE_KEY)}catch(e){}}
 
@@ -91,6 +91,7 @@ function clearChallenge(){try{localStorage.removeItem(CHALLENGE_KEY)}catch(e){}}
 let mode="challenge",N=6,board=emptyBoard(6),ages=emptyBoard(6).map(r=>r.map(()=>0)),bonusScore=0,turn=0,actions=0,season=0,choices=[],selTool=null,preview=null,over=false;
 let ripples=[],particles=[],floaters=[],eventFx=null,animalPos={};
 let missionId=LEVEL_IDS[0],ecoView=true,inspectedTile=null;
+let threeStarPromptSeen=false,threeStarPromptOpen=false;
 const key=(x,y)=>x+","+y;
 function emptyBoard(n){return Array.from({length:n},()=>Array(n).fill(null))}
 function neighbors(x,y,n){const r=[];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const a=x+d[0],b=y+d[1];if(a>=0&&b>=0&&a<n&&b<n)r.push([a,b])});return r}
@@ -266,7 +267,7 @@ function renderToolbar(){
   bar.appendChild(b)})}
 function selectedType(){return mode==="challenge"?(canRemove(missionId)&&selTool===3?"bulldoze":choices[selTool]):selTool}
 function showPreview(x,y){
- if(over||pausedByHost||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
+ if(over||pausedByHost||threeStarPromptOpen||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
  const type=selectedType();if(!type)return;
  if(mode==="challenge"&&board[y][x]&&type!=="bulldoze"){inspectEcoTile(x,y);return}
  if(mode==="free"&&type!=="bulldoze"&&board[y][x]===type)return;
@@ -285,7 +286,7 @@ function showPreview(x,y){
  $("confirmBtn").textContent="✔ "+(type==="bulldoze"?t().remove:t().confirm);$("cancelBtn").textContent=t().cancel;
  $("previewBar").classList.add("show");if(impact)renderEcoPreview(type,before.eco,after.eco,impact)}
 function confirmPlace(){
- if(!preview||over||pausedByHost)return;const{x,y,type,delta,trig,impact}=preview;
+ if(!preview||over||pausedByHost||threeStarPromptOpen)return;const{x,y,type,delta,trig,impact}=preview;
  if(mode==="challenge"&&board[y][x]&&!(canRemove(missionId)&&type==="bulldoze"))return;
  if(type==="bulldoze"&&!board[y][x])return;
  const replacing=board[y][x]&&type!=="bulldoze";
@@ -325,7 +326,8 @@ function confirmPlace(){
   if(turn>=missionLimit(missionId)||(!canRemove(missionId)&&board.flat().every(c=>c)))return endChallenge();saveChallenge()}
  else saveFree();
  persist();renderToolbar();updateHUD();
- if(impact&&mode==="challenge")renderEcoPreview(type,null,curScore().eco,impact,true)}
+ if(impact&&mode==="challenge")renderEcoPreview(type,null,curScore().eco,impact,true);
+ checkThreeStarPrompt()}
 function expand(n){const nb=emptyBoard(n),na=emptyBoard(n).map(r=>r.map(()=>0));
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){nb[y][x]=board[y][x];na[y][x]=ages[y][x]}
  board=nb;ages=na;N=n;invalidateBoard();markExpansion();save.maxN=Math.max(save.maxN,n);animalPos={};
@@ -336,16 +338,18 @@ function checkAchievements(){
   questsDone:save.questsDone,bestGrade:save.bestGrade};
  ACH.forEach(a=>{if(!save.ach.includes(a.id)&&a.test(ctx)){save.ach.push(a.id);persist();
   setTimeout(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
-function endChallenge(){
+function endChallenge(advance=false){
  if(over||mode!=="challenge")return;
+ closeThreeStarPrompt();
  over=true;clearChallenge();preview=null;inspectedTile=null;$("previewBar").classList.remove("show");
  const state=curScore(),score=state.score,id=missionId;
  $("endCard").innerHTML=missionResults(id,state.eco,score);
  save.best=Math.max(save.best,score);
  if(missionStars(id,state.eco)===3)save.bestGrade="S";
  persist();updateHUD();
- $("endModal").classList.add("show");
  const next=nextMission(id);
+ if(advance&&next&&missionClear(id,state.eco)){startGame("challenge",next);if(!threeStarPromptOpen)$("board").focus?.();return}
+ $("endModal").classList.add("show");
  if(missionClear(id,state.eco)&&next)$("nextBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",next)};
  $("againBtn").onclick=()=>{$("endModal").classList.remove("show");showMenu();renderMissionPicker()};
  $("retryBtn").onclick=()=>{$("endModal").classList.remove("show");startGame("challenge",id)};
@@ -373,6 +377,7 @@ function showGuide(){
  $("guideModal").classList.add("show");
  $("guideClose").onclick=()=>$("guideModal").classList.remove("show")}
 function startGame(m,id=null){
+ closeThreeStarPrompt();threeStarPromptSeen=false;$("endModal").classList.remove("show");
  mode=m;save.mode=m;over=false;preview=null;animalPos={};ripples=[];floaters=[];bursts=[];eventFx=null;resetScene();
  $("previewBar").classList.remove("show");
  if(m==="free"&&save.free&&[6,7,8].includes(save.free.N)&&Array.isArray(save.free.board)&&save.free.board.length===save.free.N&&save.free.board.every(r=>Array.isArray(r)&&r.length===save.free.N&&r.every(v=>v===null||TYPES.includes(v)))){N=save.free.N;board=save.free.board;ages=Array.isArray(save.free.ages)&&save.free.ages.length===N?save.free.ages:emptyBoard(N).map(r=>r.map(()=>3));
@@ -381,7 +386,7 @@ function startGame(m,id=null){
   selTool=m==="challenge"?0:"tree"}
  const pending=m==="challenge"?readChallenge():null;
  const resumed=pending&&(!id||pending.missionId===id)?pending:null;
- if(m==="challenge"){missionId=resumed?.missionId||(Object.hasOwn(MISSIONS,id)&&missionUnlocked(id)?id:campaignProgress().next);ecoView=resumed?.ecoView!==false;}
+ if(m==="challenge"){missionId=resumed?.missionId||(Object.hasOwn(MISSIONS,id)&&missionUnlocked(id)?id:campaignProgress().next);ecoView=resumed?.ecoView!==false;threeStarPromptSeen=resumed?.threeStarPromptSeen===true;}
  if(m==="challenge"&&!resumed){board=missionSeed(missionId);ages=board.map(r=>r.map(c=>c?3:0))}
  if(resumed){
   N=resumed.N;board=resumed.board;
@@ -394,8 +399,9 @@ function startGame(m,id=null){
  keyboardTile=[0,0];
  if(m==="challenge")saveChallenge();
  $("menu").style.display="none";$("game").style.display="block";
- setAmbient(true);persist();renderToolbar();updateHUD()}
+ setAmbient(true);persist();renderToolbar();updateHUD();checkThreeStarPrompt()}
 function showMenu(){
+ closeThreeStarPrompt();
  updateBrand();resetScene();
  if(mode==="free")saveFree();
  $("game").style.display="none";$("menu").style.display="";setAmbient(false);
@@ -439,7 +445,13 @@ $("btnChallenge").onclick=()=>renderMissionPicker();
 $("missionClose").onclick=()=>$("missionModal").classList.remove("show");
 $("missionModal").addEventListener("click",e=>{if(e.target.id==="missionModal")e.target.classList.remove("show")});
 $("ecoToggle").onclick=()=>{ecoView=!ecoView;ecoGoals(preview?.ecoAfter||null);saveChallenge()};
-$("finishBtn").onclick=()=>{if(mode==="challenge"&&missionClear(missionId,curScore().eco))endChallenge()};
+$("finishBtn").onclick=()=>{if(mode==="challenge"&&!threeStarPromptOpen&&missionClear(missionId,curScore().eco))endChallenge()};
+$("threeStarKeep").onclick=continueThreeStar;
+$("threeStarNext").onclick=()=>{if(threeStarPromptOpen&&missionStars(missionId,curScore().eco)===3)endChallenge(true)};
+$("threeStarModal").addEventListener("keydown",e=>{
+ if(e.key==="Escape"){e.preventDefault();continueThreeStar()}
+ if(e.key==="Tab"){e.preventDefault();const next=$("threeStarNext"),keep=$("threeStarKeep");(document.activeElement===next?keep:next).focus?.()}
+});
 $("btnFree").onclick=()=>startGame("free");
 $("homeBtn").onclick=showMenu;
 $("guideBtn").onclick=showGuide;

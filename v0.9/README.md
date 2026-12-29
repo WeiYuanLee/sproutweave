@@ -12,6 +12,11 @@ The challenge and restoration modes are unified into a single ordered campaign. 
 - Main menu has only Challenge and Free Build. Free build is unchanged.
 - Active challenge is automatically saved. Choosing a different level replaces the active run (the selection menu explains this). Completed records and the evolution collection persist.
 
+## v0.9.1 — Three-star decision
+- Confirming a placement that completes all three goals opens a localized in-game dialog. Next level settles records and starts the next level in one action; Keep building dismisses it and remembers the choice for this run, including across reloads.
+- Previewing a possible third star does not open the dialog. The optional finish button remains available for two-star clears and after continuing. If no turns remain, the normal results screen opens instead; the final level offers Finish challenge.
+- Local storage keys and earlier level records are unchanged.
+
 ## Data and compatibility
 `levels.js` defines level numbers, layouts, rules, turn limits, and decks. `campaign-ui.js` displays the campaign; `ecology.js` remains the pure cached ecological model. Reference solutions in `level-plans.cjs` drive automated QA but do not load into the browser.
 v0.9 uses its own local-storage keys. It copies v0.8 settings, free-build island, records and discoveries while keeping previous versions untouched. The new sequential campaign starts at level 1; former named-mode clear records are not equivalent to new numbered clear records.

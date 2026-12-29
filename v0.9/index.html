@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sproutweave 生息之島</title>
-<link rel="stylesheet" href="style.css?v=0900">
+<link rel="stylesheet" href="style.css?v=0901">
 </head><body>
 <div id="app">
  <section id="menu" aria-label="Main menu">
@@ -35,14 +35,18 @@
   <div id="toolbar"></div><div id="ecoNote" hidden aria-live="polite"></div></aside></div>
  </section>
 </div>
-<div id="ver">v0.9</div>
+<div id="ver">v0.9.1</div>
 <div class="modal" id="guideModal"><div class="card" id="guideCard"></div></div>
 <div class="modal" id="endModal"><div class="card" id="endCard"></div></div>
+<div class="modal" id="threeStarModal" role="alertdialog" aria-modal="true" aria-labelledby="threeStarTitle" aria-describedby="threeStarBody"><div class="card three-star-card">
+ <div class="result-stars" aria-hidden="true">★★★</div><h2 id="threeStarTitle"></h2><p id="threeStarLevel"></p><p id="threeStarBody"></p>
+ <div class="three-star-actions"><button id="threeStarNext" type="button"></button><button id="threeStarKeep" type="button" class="ghost"></button></div>
+ </div></div>
 <div class="modal" id="missionModal"><div class="card mission-card"><h2 id="missionTitle"></h2><p id="missionIntro"></p><div id="campaignSummary"></div><div id="campaignTabs"></div><p id="campaignWarn" hidden></p><div id="missionList"></div><button class="ghost" id="missionClose"></button></div></div>
-<script src="levels.js?v=0900"></script>
-<script src="ecology.js?v=0900"></script>
-<script src="eco-ui.js?v=0900"></script>
-<script src="campaign-ui.js?v=0900"></script>
-<script src="scene.js?v=0900"></script>
-<script src="game.js?v=0900"></script>
+<script src="levels.js?v=0901"></script>
+<script src="ecology.js?v=0901"></script>
+<script src="eco-ui.js?v=0901"></script>
+<script src="campaign-ui.js?v=0901"></script>
+<script src="scene.js?v=0901"></script>
+<script src="game.js?v=0901"></script>
 </body></html>
