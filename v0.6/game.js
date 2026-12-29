@@ -36,6 +36,34 @@ let save={best:0,bestGrade:"",lang:"zh",sound:true,mode:"challenge",disc:[],ach:
 try{Object.assign(save,JSON.parse(localStorage.getItem("sproutweave-save")||"{}"))}catch(e){}
 function persist(){try{localStorage.setItem("sproutweave-save",JSON.stringify(save))}catch(e){}}
 const t=()=>L[save.lang]||L.zh;
+// Separate key so the legacy version cannot erase in-progress challenges.
+const CHALLENGE_KEY="sproutweave-challenge-v1";
+const HELP={
+ zh:{find:"找空格",resume:"繼續挑戰",hint:"已定位空格，點擊「確認放置」即可建造。"},
+ en:{find:"Find empty tile",resume:"Resume challenge",hint:"Empty tile selected. Press Place to build."},
+ ja:{find:"空きマスを探す",resume:"チャレンジを再開",hint:"空きマスを選択しました。「配置」で建築。"},
+ ko:{find:"빈칸 찾기",resume:"도전 계속하기",hint:"빈칸을 선택했습니다. 배치를 눌러 건설하세요."},
+ es:{find:"Buscar casilla vacía",resume:"Continuar desafío",hint:"Casilla seleccionada. Pulsa Colocar para construir."},
+ fr:{find:"Trouver une case vide",resume:"Reprendre le défi",hint:"Case sélectionnée. Appuyez sur Placer pour construire."}
+};
+const help=()=>HELP[save.lang]||HELP.en;
+function readChallenge(){
+ try{
+  const v=JSON.parse(localStorage.getItem(CHALLENGE_KEY)||"null");
+  if(!v||![6,7,8].includes(v.N)||!Array.isArray(v.board)||v.board.length!==v.N||
+   !v.board.every(r=>Array.isArray(r)&&r.length===v.N&&r.every(c=>c===null||TYPES.includes(c)))||
+   v.board.flat().every(Boolean)||!Array.isArray(v.choices)||v.choices.length!==3||
+   new Set(v.choices).size!==3||!v.choices.every(c=>TYPES.includes(c))||!Number.isFinite(v.bonusScore)||
+   v.bonusScore<0||![0,1,2,3].includes(v.season))return null;
+  return v;
+ }catch(e){return null}
+}
+function saveChallenge(){
+ if(mode!=="challenge"||over)return;
+ try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify({N,board,ages,bonusScore,season,choices,selTool,actions}))}catch(e){}
+}
+function clearChallenge(){try{localStorage.removeItem(CHALLENGE_KEY)}catch(e){}}
+
 // ---------- state ----------
 let mode="challenge",N=6,board=emptyBoard(6),ages=emptyBoard(6).map(r=>r.map(()=>0)),bonusScore=0,turn=0,actions=0,season=0,choices=[],selTool=null,preview=null,over=false;
 let ripples=[],particles=[],floaters=[],eventFx=null,animalPos={};
@@ -136,7 +164,21 @@ function setAmbient(on){try{if(on&&save.sound&&!ambientNodes){const ac=audio();
 const cv=$("board");
 let bursts=[],hearts=[],smokes=[],trails=[],animalState={};
 let boardRevision=0,scoreRevision=-1,scoreCache=null;
-function invalidateBoard(){boardRevision++;scoreRevision=-1;}
+let emptyRevision=-1,emptyCache=[],locatedTile=null;
+function emptyTiles(){
+ if(emptyRevision!==boardRevision){emptyCache=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!board[y][x])emptyCache.push([x,y]);emptyRevision=boardRevision}
+ return emptyCache;
+}
+function invalidateBoard(){boardRevision++;scoreRevision=-1;locatedTile=null;}
+function findEmpty(){
+ if(mode!=="challenge"||over||pausedByHost)return;
+ const tiles=emptyTiles();if(!tiles.length)return;
+ const i=locatedTile?tiles.findIndex(([x,y])=>x===locatedTile[0]&&y===locatedTile[1]):-1;
+ locatedTile=tiles[(i+1)%tiles.length];
+ if(!selectedType())selTool=0;
+ showPreview(...locatedTile);
+ $("buildHint").textContent=help().hint;
+}
 function drawChoices(){
  const bag=[...TYPES];
  for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
@@ -152,7 +194,11 @@ function nextBanner(){const b=$("banner");const msg=bannerQueue.shift();
 function updateHUD(){
  const{score}=curScore(),lv=levelOf(score),thr=[0,200,450,750,1100,1100];
  $("scorePill").textContent="🌿 "+t().score+" "+score;
- const empty=board.flat().filter(c=>!c).length;
+ const empty=emptyTiles().length;
+ const finder=$("emptyBtn");
+ finder.hidden=mode!=="challenge"||empty===0||over;
+ finder.textContent="⌖ "+help().find+" · "+empty;
+ finder.disabled=empty===0||over;
  $("turnPill").textContent=mode==="challenge"?("⏳ "+t().turn+" "+turn+" · "+empty+" "+t().left):("🎨 "+t().free);
  ensureQuestDay();const done=dailyQuests().filter(q=>save.questClaimed.includes(q.id)).length;
  $("questPill").textContent="🎯 "+done+"/3";
@@ -171,10 +217,11 @@ function renderToolbar(){
  tools.forEach((type,i)=>{const b=document.createElement("button");
   b.className="tool"+(selTool===type&&mode==="free"||mode==="challenge"&&selTool===i?" sel":"");
   b.setAttribute("aria-pressed",b.classList.contains("sel"));b.innerHTML=`<span class="ic tool-art art-${type}" aria-hidden="true"><img src="assets/${type}.webp" alt="" onerror="this.hidden=true;this.parentElement.classList.add('fallback')"><span>${ICON[type]}</span></span><div class="nm">${t().types[type]}</div><div class="pt">${type==="bulldoze"?"":BASE[type]+" pt"}</div>`;
-  b.onclick=()=>{selTool=mode==="challenge"?i:type;preview=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});};
+  b.onclick=()=>{selTool=mode==="challenge"?i:type;preview=null;$("previewBar").classList.remove("show");Array.from(bar.children).forEach((btn,j)=>{btn.classList.toggle("sel",j===i);btn.setAttribute("aria-pressed",j===i)});if(mode==="challenge"){saveChallenge();if(locatedTile&&!board[locatedTile[1]][locatedTile[0]])showPreview(...locatedTile)}};
   bar.appendChild(b)})}
 function selectedType(){return mode==="challenge"?choices[selTool]:selTool}
 function showPreview(x,y){
+ if(over||pausedByHost||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=N||y>=N)return;
  const type=selectedType();if(!type)return;
  if(mode==="challenge"&&board[y][x])return;
  if(mode==="free"&&type!=="bulldoze"&&board[y][x]===type)return;
@@ -192,6 +239,7 @@ function showPreview(x,y){
  $("previewBar").classList.add("show")}
 function confirmPlace(){
  if(!preview||over||pausedByHost)return;const{x,y,type,delta,trig}=preview;
+ if(mode==="challenge"&&board[y][x])return;
  const replacing=board[y][x]&&type!=="bulldoze";
  board[y][x]=type==="bulldoze"?null:type;ages[y][x]=1;invalidateBoard();markPlaced(x,y,type);
  preview=null;$("previewBar").classList.remove("show");
@@ -225,7 +273,7 @@ function confirmPlace(){
   bonusScore+=pts;eventFx={kind,t0:Date.now()};
   setTimeout(()=>{banner(t().event[kind]+" +"+pts);sfx("event")},trig.length?1500:500)}
  if(mode==="challenge"){choices=drawChoices();selTool=0;
-  if(board.flat().every(c=>c))return endChallenge()}
+  if(board.flat().every(c=>c))return endChallenge();saveChallenge()}
  else saveFree();
  persist();renderToolbar();updateHUD()}
 function expand(n){const nb=emptyBoard(n),na=emptyBoard(n).map(r=>r.map(()=>0));
@@ -239,7 +287,7 @@ function checkAchievements(){
  ACH.forEach(a=>{if(!save.ach.includes(a.id)&&a.test(ctx)){save.ach.push(a.id);persist();
   setTimeout(()=>banner(a.icon+" "+t().achUnlock+"："+(save.lang==="zh"?a.zh:a.en)),900)}})}
 function endChallenge(){
- over=true;const score=curScore().score,grade=gradeOf(score);
+ over=true;clearChallenge();const score=curScore().score,grade=gradeOf(score);
  const order={S:4,A:3,B:2,C:1};
  if(!save.bestGrade||order[grade]>order[save.bestGrade])save.bestGrade=grade;
  save.best=Math.max(save.best,score);persist();updateHUD();
@@ -281,15 +329,24 @@ function startGame(m){
   bonusScore=save.free.bonusScore||0;season=save.free.season||0;selTool="tree"}
  else{N=6;board=emptyBoard(6);ages=emptyBoard(6).map(r=>r.map(()=>0));bonusScore=0;season=0;
   selTool=m==="challenge"?0:"tree"}
+ const resumed=m==="challenge"?readChallenge():null;
+ if(resumed){
+  N=resumed.N;board=resumed.board;
+  ages=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>Number.isFinite(resumed.ages?.[y]?.[x])?resumed.ages[y][x]:3));
+  bonusScore=resumed.bonusScore;season=resumed.season;
+ }
  invalidateBoard();turn=board.flat().filter(c=>c).length;actions=turn;
- choices=drawChoices();
+ choices=resumed?resumed.choices:drawChoices();
+ if(resumed)selTool=[0,1,2].includes(resumed.selTool)?resumed.selTool:0;
+ keyboardTile=[0,0];
+ if(m==="challenge")saveChallenge();
  $("menu").style.display="none";$("game").style.display="block";
  setAmbient(true);persist();renderToolbar();updateHUD()}
 function showMenu(){
  resetScene();
  if(mode==="free")saveFree();
  $("game").style.display="none";$("menu").style.display="";setAmbient(false);
- $("btnChallenge").textContent=t().challenge;$("btnFree").textContent=t().free;
+ $("btnChallenge").textContent=readChallenge()?.board.flat().some(Boolean)?"🏝️ "+help().resume:t().challenge;$("btnFree").textContent=t().free;
  ensureQuestDay();
  const qs=dailyQuests().map(q=>q.icon+" "+(save.lang==="zh"?q.zh:q.en)).join("　");
  $("menuMeta").innerHTML=`🌿 ${t().best} <b>${save.best}</b>${save.bestGrade?(" · "+t().grade+" <b>"+save.bestGrade+"</b>"):""}<br>🎯 ${t().quests}：${qs}`;
@@ -321,13 +378,14 @@ cv.addEventListener("keydown",e=>{
  showPreview(...keyboardTile)
 });
 
+$("emptyBtn").onclick=findEmpty;
 $("confirmBtn").onclick=confirmPlace;
 $("cancelBtn").onclick=()=>{preview=null;$("previewBar").classList.remove("show")};
 $("btnChallenge").onclick=()=>startGame("challenge");
 $("btnFree").onclick=()=>startGame("free");
 $("homeBtn").onclick=showMenu;
 $("guideBtn").onclick=showGuide;
-$("seasonBtn").onclick=()=>{season=(season+1)%4;banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season]);updateHUD();if(mode==="free")saveFree()};
+$("seasonBtn").onclick=()=>{season=(season+1)%4;banner(["🌸","☀️","🍂","❄️"][season]+" "+t().season[season]);updateHUD();if(mode==="free")saveFree();else saveChallenge()};
 $("soundBtn").onclick=()=>{save.sound=!save.sound;persist();setAmbient(save.sound&&$("game").style.display==="block");updateHUD()};
 $("guideModal").addEventListener("click",e=>{if(e.target.id==="guideModal")e.target.classList.remove("show")});
 // day/night 150s cycle
