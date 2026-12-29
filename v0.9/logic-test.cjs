@@ -1,0 +1,126 @@
+const vm=require("node:vm"),fs=require("node:fs"),assert=require("node:assert/strict");
+const storage=new Map([["sproutweave-save",JSON.stringify({best:1690,lang:"zh",sound:false,free:null})],["sproutweave-challenge-v1","legacy-session"]]);
+const oldSave=storage.get("sproutweave-save");
+function boot(){
+ const canvasCtx=new Proxy({}, {get(t,k){if(k==="createLinearGradient"||k==="createRadialGradient")return ()=>({addColorStop(){}});return t[k]||(()=>{})}});
+ function el(id){const classes=new Set();return{style:{},className:"",classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},contains(k){return classes.has(k)},toggle(k,b){b?classes.add(k):classes.delete(k)}},children:[],getContext(){return canvasCtx},appendChild(e){this.children.push(e)},setAttribute(){},addEventListener(){},innerHTML:"",textContent:"",getBoundingClientRect(){return {left:0,top:0,width:760,height:590}}}}
+ const els=new Map(),get=id=>{if(!els.has(id))els.set(id,el(id));return els.get(id)};
+ const context=vm.createContext({console,Date,Math,performance,Image:class{constructor(){this.complete=false}},matchMedia:()=>({matches:false}),document:{getElementById:get,createElement:el,documentElement:{lang:""},hidden:false,addEventListener(){},querySelector(){return null}},window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
+ for(const name of ["levels.js","ecology.js","eco-ui.js","campaign-ui.js","scene.js","game.js"])vm.runInContext(fs.readFileSync(name,"utf8"),context,{filename:name});
+ return {run:s=>vm.runInContext(s,context),get};
+}
+const plans=require("./level-plans.cjs");
+let {run,get}=boot();
+const runJSON=s=>JSON.parse(run("JSON.stringify("+s+")"));
+assert.equal(run('save.lang'),"zh");assert.equal(run('save.best'),0);
+assert.equal(run('LEVEL_IDS.length'),24);assert.equal(run('missionUnlocked("level01")'),true);assert.equal(run('missionUnlocked("level02")'),false);
+assert.equal(run('campaignProgress().next'),"level01");
+run('renderMissionPicker()');
+assert.equal(get("missionList").children.length,6);
+assert.ok(!get("missionList").children[0].disabled);
+assert.ok(get("missionList").children.slice(1).every(b=>b.disabled));
+assert.equal(get("campaignTabs").children.length,4);
+
+// Every authored stage has a legal deterministic three-star solution within its action budget.
+for(const [id,plan] of Object.entries(plans)){
+ assert.ok(plan.length<=run('missionLimit('+JSON.stringify(id)+')'),id);
+ assert.equal(run('missionClear('+JSON.stringify(id)+',ecoAnalyze(missionSeed('+JSON.stringify(id)+')))'),false,id+" initial state");
+ for(let i=0;i<run('missionLimit('+JSON.stringify(id)+')');i++){
+  const offers=runJSON(`missionOffers("${id}",${i})`);
+  assert.equal(new Set(offers).size,3,id);
+  assert.deepEqual(offers,runJSON(`missionOffers("${id}",${i})`),id+" deterministic");
+ }
+}
+function perform(x,y,type){
+ const before=run('JSON.stringify(board)'),score=run('curScore().score'),turn=run('turn');
+ run(`selTool=${type==="bulldoze"?3:`choices.indexOf("${type}")`};showPreview(${x},${y})`);
+ assert.equal(run('preview?.type'),type,"valid offered action");
+ assert.equal(run('JSON.stringify(board)'),before,"preview is nonmutating");
+ const delta=run('preview.delta');
+ run('confirmPlace();drawWorld(16.67)');
+ assert.equal(run('turn'),turn+1);
+ assert.equal(run('curScore().score'),score+delta,"exact preview vs committed score");
+}
+run('startGame("challenge","level01")');
+assert.equal(run('canRemove(missionId)'),false);assert.equal(run('turn'),0);
+for(const step of plans.level01.slice(0,4))perform(...step);
+assert.equal(run('missionStars(missionId,curScore().eco)'),2);
+assert.equal(run('missionClear(missionId,curScore().eco)'),true);
+assert.equal(get("finishBtn").hidden,false);
+const state=run('JSON.stringify({missionId,board,turn,choices})');run('showMenu()');
+({run,get}=boot());run('startGame("challenge")');assert.equal(run('JSON.stringify({missionId,board,turn,choices})'),state);
+get("finishBtn").onclick();assert.equal(run('save.missionRecords.level01.stars'),2);assert.equal(run('save.missionRecords.level01.cleared'),true);
+assert.equal(run('missionUnlocked("level02")'),true);assert.equal(run('missionUnlocked("level03")'),false);
+assert.equal(run('save.missionRecords.level01.bestTurns'),4);
+assert.ok(get("endCard").innerHTML.includes('id="nextBtn"'));
+get("nextBtn").onclick();assert.equal(run('missionId'),"level02");assert.equal(run('turn'),0);
+run('clearChallenge();showMenu();startGame("challenge","level01")');
+
+// Replay all stages through the actual game, use every offer, preview, placement, removal,
+// rendering, autosave, finish, persistent records, and sequential unlock transitions.
+let actions=0;
+for(const [id,plan] of Object.entries(plans)){
+ run(`clearChallenge();startGame("challenge","${id}")`);
+ assert.equal(run('missionId'),id);
+ assert.equal(run('turn'),0);
+ assert.equal(run('canRemove(missionId)'),Number(id.slice(5))>=6);
+ for(const step of plan){perform(...step);actions++}
+ assert.equal(run('missionStars(missionId,curScore().eco)'),3,id);
+ assert.equal(run('missionClear(missionId,curScore().eco)'),true,id);
+ get("finishBtn").onclick();
+ assert.equal(run(`save.missionRecords.${id}.cleared`),true,id);
+ assert.equal(run(`save.missionRecords.${id}.stars`),3,id);
+ assert.equal(run('readChallenge()'),null);
+ const next=run(`nextMission("${id}")`);if(next)assert.equal(run(`missionUnlocked("${next}")`),true,id);
+ else assert.ok(get("endCard").innerHTML.includes("全部關卡完成"));
+}
+assert.equal(run('campaignProgress().cleared'),24);assert.equal(run('campaignProgress().stars'),72);
+assert.equal(run('save.missionRecords.level01.bestTurns'),4);
+assert.equal(run('save.discoveries.length'),4);
+console.log("PASS: 24 hand-authored 3-star solutions, "+actions+" live game actions, 72 stars, deterministic offers, two-star clearance, sequential unlock, replay and best-turn records.");
+
+// Fail a timed-out attempt: no new clearance when the main goal fails, even with optional goals.
+run('clearChallenge();startGame("challenge","level02");board=emptyBoard(6);board[0][0]="lake";board[0][1]="lake";board[0][2]="lake";board[1][0]="flower";board[0][3]="flower";invalidateBoard()');
+// Force two shore flowers around a SINGLE lake, so both bonuses succeed but the main duck goal does not.
+run('board=emptyBoard(6);board[1][1]="lake";board[1][2]="lake";board[1][3]="lake";board[0][1]="flower";board[2][1]="flower";invalidateBoard()');
+assert.equal(run('missionStars(missionId,curScore().eco)'),2);assert.equal(run('missionClear(missionId,curScore().eco)'),false);
+run('endChallenge()');assert.ok(get("endCard").innerHTML.includes("挑戰未完成"));
+assert.equal(run('save.missionRecords.level02.cleared'),true,"replay failure does not revoke earned clearance");
+assert.ok(!get("endCard").innerHTML.includes('id="nextBtn"'));
+run('clearChallenge();startGame("challenge","level01")');
+for(let i=0;i<7;i++){run('showPreview(...emptyTiles()[0]);confirmPlace()');if(i<6)assert.equal(run('over'),false)}
+assert.equal(run('over'),true);assert.equal(run('turn'),7);assert.equal(run('readChallenge()'),null);
+
+// Removal tools and UI feedback survive save/reload; evolution can be reversed.
+run('clearChallenge();startGame("challenge","level06");selTool=3;findEmpty()');
+assert.ok(run('preview?.type==="bulldoze"'));assert.ok(run('preview.impact.delta.pressure<0'));
+run('confirmPlace();showMenu()');const resumed=run('JSON.stringify({missionId,board,turn,choices})');
+({run,get}=boot());run('startGame("challenge")');assert.equal(run('JSON.stringify({missionId,board,turn,choices})'),resumed);
+assert.equal(run('turn'),1);
+run('clearChallenge();startGame("challenge","level12")');for(const step of plans.level12)perform(...step);
+assert.equal(run('curScore().eco.metrics.rareDeer'),1);assert.ok(run('creatures.some(c=>c.id==="goldDeer")'));
+run('selTool=3;showPreview(2,1)');assert.ok(run('preview.ecoAfter.metrics.rareDeer===0'));
+run('confirmPlace();drawWorld(16)');assert.ok(run('!creatures.some(c=>c.id==="goldDeer")'));
+assert.ok(run('save.discoveries.includes("rareDeer")'));
+
+// Six languages: all titles, actual level cards, main/bonus labels, menu brand, results.
+for(const lang of ["zh","en","ja","ko","es","fr"]){
+ run('showMenu()');get("langSelMenu").value=lang;get("langSelMenu").onchange();
+ assert.equal(get("brandSubtitle").textContent,run('BRAND[save.lang][0]'));
+ assert.equal(run('campaignText().titles.length'),24);
+ assert.ok(run('LEVEL_IDS.every(id=>!!levelName(id))'));
+ run('renderMissionPicker(3)');
+ for(const card of get("missionList").children)assert.ok(!card.innerHTML.includes("undefined"));
+ run('updateHUD()');assert.ok(get("goalGrid").innerHTML.includes(run('campaignText().main')));
+}
+run('save.lang="zh";showMenu();clearChallenge();startGame("free")');
+function place(x,y,type){run(`selTool="${type}";showPreview(${x},${y});confirmPlace();drawWorld(16.67)`)}
+place(1,1,"tree");place(1,2,"tree");place(2,1,"tree");place(2,2,"lake");place(3,2,"lake");place(3,3,"lake");place(2,3,"flower");
+assert.equal(run('curScore().has.spirit'),true);assert.equal(run('curScore().eco'),null);assert.ok(run('N>=7'));
+const free=run('JSON.stringify({N,board})');run('showMenu();startGame("free")');assert.equal(run('JSON.stringify({N,board})'),free);
+const oldV08=JSON.stringify({best:1188,lang:"en",sound:false,discoveries:["ancient"],missionRecords:{forest:{stars:3,best:1000,runs:1}},free:null});
+storage.set("sproutweave-save-v08",oldV08);storage.set("sproutweave-challenge-v08","keep-this-v08-run");storage.delete("sproutweave-save-v09");
+({run,get}=boot());assert.equal(run('save.best'),1188);assert.equal(run('save.lang'),"en");assert.equal(run('save.discoveries[0]'),"ancient");
+assert.equal(run('campaignProgress().cleared'),0);assert.equal(run('missionUnlocked("level02")'),false);
+assert.equal(storage.get("sproutweave-save-v08"),oldV08);assert.equal(storage.get("sproutweave-challenge-v08"),"keep-this-v08-run");assert.equal(storage.get("sproutweave-save"),oldSave);
+console.log("PASS: failed-main-goal handling, automatic end, save/resume, reversible evolution, six locales, free-build regression, isolated version migration.");
