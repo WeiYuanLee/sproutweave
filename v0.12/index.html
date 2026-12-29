@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sproutweave 生息之島</title>
+<link rel="stylesheet" href="style.css?v=1200">
+</head><body>
+<div id="app">
+ <section id="menu" aria-label="Main menu">
+  <div class="brand"><svg width="92" height="66" viewBox="0 0 92 66" aria-hidden="true"><polygon points="46,26 84,44 46,62 8,44" fill="#57c785"/><polygon points="46,62 84,44 84,52 46,66" fill="#2c8cc0"/><polygon points="46,62 8,44 8,52 46,66" fill="#3fae6b"/><path d="M46 44 C46 32 46 24 46 16" stroke="#d9f7c8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M46 24 C36 24 29 18 28 8 C38 8 45 14 46 24Z" fill="#a9e695"/><path d="M46 20 C56 20 63 14 64 4 C54 4 47 10 46 20Z" fill="#c9f2b8"/><circle cx="30" cy="46" r="2.6" fill="#ffe9a8"/><circle cx="62" cy="50" r="2.2" fill="#ffb7d1"/></svg><h1>SPROUTWEAVE</h1><div class="zh" id="brandSubtitle">生息之島</div>
+  <div class="tag" id="brandTagline">每一格，都孕育著生命。</div></div>
+  <canvas id="preview" width="760" height="590" aria-label="A mature island preview"></canvas>
+  <button class="modebtn" id="btnChallenge"></button>
+  <button class="modebtn daily" id="btnDaily"></button>
+  <button class="modebtn free" id="btnFree"></button>
+  <div id="menuMeta"></div>
+  <select id="langSelMenu"></select>
+ </section>
+ <section id="game">
+  <header>
+   <span class="logo">🌱 SPROUTWEAVE</span>
+   <span class="pill score" id="scorePill" aria-live="polite"></span><span class="pill" id="turnPill"></span>
+   <span class="pill" id="questPill"></span>
+   <span style="flex:1"></span>
+   <button class="iconbtn" id="soundBtn" title="sound"></button>
+   <button class="iconbtn" id="guideBtn">📖</button>
+   <button class="iconbtn" id="homeBtn">🏠</button>
+   <button class="iconbtn" id="settingsBtn" type="button">⚙</button>
+  </header>
+  <div id="levelbar"><div id="levelfill"></div></div>
+  <div id="stageLine"></div>
+  <div class="play-layout">
+   <section id="missionPanel" hidden aria-label="Ecology challenge">
+    <div class="mission-head"><strong id="missionName"></strong><span id="missionCount"></span><button id="statusBtn" class="hint-button" type="button">ⓘ</button></div>
+    <div id="goalGrid"></div><div id="missionUrgent" hidden role="status"></div><button id="ecoAlert" type="button" hidden></button>
+    <div id="weatherPanel" hidden></div><div id="terrainPanel" hidden></div>
+    <div id="ecoDetailSource" hidden><div id="ecoSummary"></div><div id="evolutionStatus"></div></div>
+    <button id="finishBtn" hidden></button>
+   </section>
+   <div id="boardWrap">
+    <div id="boardControls"><button id="ecoToggle" type="button" hidden></button><div class="board-space"><span id="boardEmpty"></span><button id="emptyBtn" type="button" hidden></button></div></div>
+    <div class="island-stage"><canvas id="board" width="760" height="590" aria-label="Interactive island" tabindex="0"></canvas><div id="banner" aria-live="polite"></div><div id="boardNotice" hidden role="status"></div><span id="ecoLegend" hidden></span></div>
+   </div>
+   <aside id="buildPanel"><div class="build-heading"><div id="buildHint"></div><button id="buildHelpBtn" type="button" class="hint-button">?</button></div>
+    <div id="toolbar"></div><div id="previewBar"><span class="delta" id="pvDelta"></span><span id="pvText"></span><span style="flex:1"></span><button id="confirmBtn"></button><button id="cancelBtn"></button></div>
+    <div id="ecoNote" hidden aria-live="polite"></div>
+   </aside>
+  </div>
+ </section>
+</div>
+<div id="ver">v0.12</div>
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="card hint-card"><div class="hint-head"><h2 id="settingsTitle"></h2><button id="settingsCloseX" class="ghost" type="button">×</button></div><label id="languageLabel" for="langSel"></label><select id="langSel"></select><div class="settings-season"><div><strong id="seasonLabel"></strong><small id="seasonDescription"></small></div><button id="seasonBtn" type="button"></button></div><button id="settingsClose" class="hint-close" type="button"></button></div></div>
+<div class="modal" id="hintModal" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><div class="card hint-card"><div class="hint-head"><h2 id="hintTitle"></h2><button id="hintCloseX" class="ghost" aria-label="Close">×</button></div><div id="hintBody"></div><button id="hintAtlas" class="ghost" hidden></button><button id="hintClose" class="hint-close"></button></div></div>
+<div class="modal" id="guideModal"><div class="card" id="guideCard"></div></div>
+<div class="modal" id="endModal"><div class="card" id="endCard"></div></div>
+<div class="modal" id="threeStarModal" role="alertdialog" aria-modal="true" aria-labelledby="threeStarTitle" aria-describedby="threeStarBody"><div class="card three-star-card">
+ <div class="result-stars" aria-hidden="true">★★★</div><h2 id="threeStarTitle"></h2><p id="threeStarLevel"></p><p id="threeStarBody"></p>
+ <div class="three-star-actions"><button id="threeStarNext" type="button"></button><button id="threeStarKeep" type="button" class="ghost"></button></div>
+ </div></div>
+<div class="modal" id="missionModal"><div class="card mission-card"><h2 id="missionTitle"></h2><p id="missionIntro"></p><div id="campaignSummary"></div><div id="campaignTabs"></div><p id="campaignWarn" hidden></p><div id="missionList"></div><button class="ghost" id="missionClose"></button></div></div>
+<div class="modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyTitle"><div class="card daily-card">
+ <h2 id="dailyTitle"></h2><p id="dailyIntro"></p><div id="dailySummary"></div><div id="dailyList"></div><p id="dailyHistory"></p><button class="ghost" id="dailyClose" type="button"></button>
+</div></div>
+<script src="levels.js?v=1200"></script>
+<script src="daily.js?v=1200"></script>
+<script src="ecology.js?v=1200"></script>
+<script src="terrain-ui.js?v=1200"></script>
+<script src="event-ui.js?v=1200"></script>
+<script src="eco-ui.js?v=1200"></script>
+<script src="campaign-ui.js?v=1200"></script>
+<script src="daily-ui.js?v=1200"></script>
+<script src="hint-ui.js?v=1200"></script>
+<script src="scene.js?v=1200"></script>
+<script src="game.js?v=1200"></script>
+</body></html>
