@@ -11,7 +11,7 @@ const TERRAIN_COPY={
 const terrainText=()=>TERRAIN_COPY[save.lang]||TERRAIN_COPY.en;
 function terrainInfo(ec,after=null){
  const box=$("terrainPanel"),land=mode==="challenge"?MISSIONS[missionId]?.land:null;
- box.hidden=!land;if(!land)return;
+ box.hidden=!land||!ec.routes.length;if(!land)return;
  const v=terrainText(),flat=land.join("");
  const legend=[["P","◆",v.protected,"protect"],["#","×",v.ridge,"ridge"],["~","≈",v.shoal,"shoal"]].filter(([code])=>flat.includes(code));
  const status=r=>r.migration?v.migration:r.path.length?v.connected:v.disconnected;
@@ -24,12 +24,12 @@ function terrainInfo(ec,after=null){
 function inspectTerrainTile(x,y){
  const kind=terrainAt(missionId,x,y),v=terrainText();
  if(kind==="P"){
-  inspectEcoTile(x,y);
+  inspectEcoTile(x,y);setBoardNotice("◆ "+v.protected);
   $("ecoNote").innerHTML+='<span class="terrain-warning">◆ '+v.protected+' · '+v.protectedHelp+'</span>';
   return;
  }
- const title=kind==="#"?v.ridge:v.shoal,desc=kind==="#"?v.ridgeHelp:v.shoalHelp;
+ const title=kind==="o"?extraText()[2]:kind==="#"?v.ridge:v.shoal,desc=kind==="o"?extraText()[3]:kind==="#"?v.ridgeHelp:v.shoalHelp;
  preview=null;locatedTile=null;inspectedTile=[x,y];$("previewBar").classList.remove("show");
- ecoGoals();
+ ecoGoals();setBoardNotice(title);
  $("ecoNote").hidden=false;$("ecoNote").innerHTML='<strong>'+title+'</strong><span class="terrain-warning">'+desc+'</span>';
 }

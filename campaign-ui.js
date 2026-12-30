@@ -45,7 +45,7 @@ function closeThreeStarPrompt(){
 function continueThreeStar(){
  if(!threeStarPromptOpen)return;
  threeStarPromptSeen=true;
- closeThreeStarPrompt();saveChallenge();$("board").focus?.();
+ closeThreeStarPrompt();guardKeys();saveChallenge();$("board").focus?.();
 }
 function checkThreeStarPrompt(){
  if(mode!=="challenge"||over||threeStarPromptOpen||threeStarPromptSeen||missionStars(missionId,curScore().eco)!==3)return;
@@ -54,17 +54,19 @@ function checkThreeStarPrompt(){
  $("threeStarLevel").textContent=missionTitle(missionId);
  $("threeStarBody").textContent=next?copy.body:copy.last;
  $("threeStarKeep").textContent=copy.keep;
- $("threeStarNext").textContent=next?copy.next+" ›":copy.finish;
+ $("threeStarNext").textContent=isDailyMission(missionId)?dailyText().finish:next?copy.next+" ›":copy.finish;
  threeStarPromptOpen=true;
  $("game").inert=true;
  $("threeStarModal").classList.add("show");
- $("threeStarNext").focus?.();
+ $("threeStarKeys").textContent=patchText()[7];guardKeys();$("threeStarKeep").focus?.();
 }
 for(const [lang,copy] of Object.entries(TERRAIN_COPY))CAMPAIGN[lang].titles.push(...copy.titles);
+for(const [lang,copy] of Object.entries(EVENT_COPY))CAMPAIGN[lang].titles.push(...copy.titles);
 const campaignText=()=>CAMPAIGN[save.lang]||CAMPAIGN.en;
 function levelNumber(id){const c=campaignText();return c.level+MISSIONS[id].number+c.suffix}
-function levelName(id){return campaignText().titles[MISSIONS[id].number-1]}
+function levelName(id){return campaignText().titles[MISSIONS[id].number-1]||extraTitle(id)}
 function missionUnlocked(id){
+ if(isDailyMission(id))return !!MISSIONS[id]?.dailyDate;
  const i=LEVEL_IDS.indexOf(id);
  return i===0||i>0&&!!save.missionRecords[LEVEL_IDS[i-1]]?.cleared;
 }
@@ -72,20 +74,22 @@ function campaignProgress(){
  const records=LEVEL_IDS.map(id=>save.missionRecords[id]);
  return {cleared:records.filter(r=>r?.cleared).length,stars:records.reduce((s,r)=>s+(r?.stars||0),0),next:LEVEL_IDS.find(id=>missionUnlocked(id)&&!save.missionRecords[id]?.cleared)||LEVEL_IDS.at(-1)};
 }
-function missionTitle(id){return MISSIONS[id].icon+" "+levelNumber(id)+" · "+levelName(id)}
+function missionTitle(id){if(isDailyMission(id))return dailyTitle(id);return levelNumber(id)+" · "+levelName(id)}
 function renderMissionPicker(page=null){
  const u=ecoText(),c=campaignText(),active=readChallenge(),p=campaignProgress(),pages=Math.ceil(LEVEL_IDS.length/6);
+ const mapOverview=RELEASE>=19&&!Number.isInteger(page);
  const index=active?LEVEL_IDS.indexOf(active.missionId):LEVEL_IDS.indexOf(p.next);
  if(!Number.isInteger(page))page=Math.floor(index/6);
  page=Math.max(0,Math.min(page,pages-1));
- $("missionTitle").textContent=c.select;$("missionIntro").textContent=c.rule;$("missionClose").textContent=t().close;
+ $("missionTitle").textContent=RELEASE>=17?extraText()[4]:c.select;$("missionModal").classList.toggle("archipelago",RELEASE>=17);$("missionIntro").textContent=c.rule;$("missionClose").textContent=t().close;
  $("campaignSummary").innerHTML='<span>'+c.cleared+' <b>'+p.cleared+'/'+LEVEL_IDS.length+'</b></span><span class="campaign-total">★ '+c.stars+' <b>'+p.stars+'/'+LEVEL_IDS.length*3+'</b></span>';
  $("campaignWarn").textContent=active?c.abandon:"";$("campaignWarn").hidden=!active;
  const tabs=$("campaignTabs");tabs.innerHTML="";
- for(let i=0;i<pages;i++){
+ if(RELEASE>=19){$("missionModal").classList.add("show");if(mapOverview){worldOpenMap();return}worldShowDetail(page)}
+ if(RELEASE<19)for(let i=0;i<pages;i++){
   const b=document.createElement("button"),range=LEVEL_IDS.slice(i*6,i*6+6),done=range.filter(id=>save.missionRecords[id]?.cleared).length;
   b.className="campaign-tab"+(i===page?" active":"");b.setAttribute("aria-pressed",i===page?"true":"false");
-  b.textContent=(i*6+1)+"–"+Math.min((i+1)*6,LEVEL_IDS.length)+" · "+done+"/"+range.length;b.onclick=()=>renderMissionPicker(i);tabs.appendChild(b);
+  b.textContent=RELEASE>=17?extraText()[5+i]+" · "+done+"/"+range.length:(i*6+1)+"–"+Math.min((i+1)*6,LEVEL_IDS.length)+" · "+done+"/"+range.length;if(RELEASE>=17){b.classList.add("region-tab");b.dataset.region=String(i);}b.onclick=()=>renderMissionPicker(i);tabs.appendChild(b);
  }
  const list=$("missionList");list.innerHTML="";
  for(const id of LEVEL_IDS.slice(page*6,page*6+6)){
@@ -93,8 +97,8 @@ function renderMissionPicker(page=null){
   const entry=document.createElement("button");entry.className="mission-choice campaign-level"+(locked?" is-locked":r?.cleared?" is-cleared":featured?" is-current":"")+(isActive?" is-resumed":"");
   entry.disabled=locked;entry.dataset&&(entry.dataset.level=id);
   const [goal,target,op]=m.goals[0],summary=u.metrics[goal][0]+" "+(op==="max"?"≤":"≥")+target;
-  entry.innerHTML='<span class="level-number">'+String(m.number).padStart(2,"0")+'</span><span class="mission-choice-copy"><span class="level-name">'+m.icon+' '+levelName(id)+'</span><span class="level-objective">'+(locked?c.locked:summary+' · '+m.limit+' '+c.turns)+'</span><span class="level-footer"><span class="level-stars" aria-label="'+stars+'/3">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</span><span class="level-state">'+(locked?"🔒":isActive?c.resume:r?.cleared?"✓ "+c.cleared:featured?c.current:"")+'</span></span></span>';
-  entry.onclick=()=>{if(locked)return;if(active&&!isActive)clearChallenge();$("missionModal").classList.remove("show");startGame("challenge",id)};
+  entry.innerHTML='<span class="level-number">'+String(m.number).padStart(2,"0")+'</span><span class="mission-choice-copy"><span class="level-name">'+levelName(id)+'</span><span class="level-objective">'+(locked?c.locked:summary+' · '+m.limit+' '+c.turns)+'</span><span class="level-footer"><span class="level-stars" aria-label="'+stars+'/3">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</span><span class="level-state">'+(locked?uiIcon("lock"):isActive?c.resume:r?.cleared?"✓ "+c.cleared:featured?c.current:"")+'</span></span></span>';
+  entry.onclick=()=>{if(locked)return;if(active&&!isActive)clearChallenge(active.missionId);$("missionModal").classList.remove("show");startGame("challenge",id)};
   list.appendChild(entry);
  }
  $("missionModal").classList.add("show");
@@ -105,5 +109,5 @@ function missionResults(id,ec,score){
  const bestTurns=passed?Math.min(prior.bestTurns??Infinity,turn):prior.bestTurns;
  save.missionRecords[id]={stars:Math.max(stars,prior.stars||0),best:Math.max(score,prior.best||0),runs:(prior.runs||0)+1,cleared:passed||!!prior.cleared,...(Number.isFinite(bestTurns)?{bestTurns}:{})};
  const newlyUnlocked=firstClear&&next;
- return '<div class="result-heading"><h2>'+(passed?c.passed:c.failed)+'</h2><p>'+missionTitle(id)+'</p></div><div class="result-stars">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</div><div class="result-score">'+score+' <small>'+t().score+'</small></div><div class="result-turns">'+turn+'/'+missionLimit(id)+' '+c.turns+(Number.isFinite(bestTurns)?' · '+c.bestTurns+' '+bestTurns:'')+'</div><div class="result-goals">'+goals.map((g,i)=>'<div class="row"><span>'+(g.done?"✓ ":"○ ")+(i===0?c.main+' · ':"")+u.metrics[g.key][0]+'</span><b>'+g.value+(g.op==="max"?" ≤ ":"/")+g.target+'</b></div>').join("")+'</div>'+(!passed?'<p class="result-rule">'+c.require+'</p>':newlyUnlocked?'<div class="reward">🔓 '+c.unlocked+' · '+levelNumber(next)+'</div>':!next?'<div class="reward">🌟 '+c.complete+'</div>':"")+'<div class="result-actions">'+(passed&&next?'<button id="nextBtn">'+c.next+' ›</button>':'')+'<button id="againBtn" class="'+(passed&&next?"ghost":"")+'">'+c.list+'</button><button id="retryBtn" class="ghost">'+u.retry+'</button><button class="ghost" id="endHomeBtn">'+t().home+'</button></div>';
+ return '<div class="result-heading"><h2>'+(passed?c.passed:c.failed)+'</h2><p>'+missionTitle(id)+'</p></div><div class="result-stars">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</div><div class="result-score">'+score+' <small>'+t().score+'</small></div><div class="result-turns">'+turn+'/'+missionLimit(id)+' '+c.turns+(Number.isFinite(bestTurns)?' · '+c.bestTurns+' '+bestTurns:'')+'</div><div class="result-goals">'+goals.map((g,i)=>'<div class="row"><span>'+(g.done?"✓ ":"○ ")+(i===0?c.main+' · ':"")+u.metrics[g.key][0]+'</span><b>'+g.value+(g.op==="max"?" ≤ ":"/")+g.target+'</b></div>').join("")+'</div>'+(!passed?'<p class="result-rule">'+c.require+'</p>':newlyUnlocked?'<div class="reward">'+c.unlocked+' · '+levelNumber(next)+'</div>':!next?'<div class="reward">'+c.complete+'</div>':"")+'<div class="result-actions">'+(passed&&next?'<button id="nextBtn">'+c.next+' ›</button>':'')+'<button id="againBtn" class="'+(passed&&next?"ghost":"")+'">'+c.list+'</button><button id="retryBtn" class="ghost">'+u.retry+'</button><button class="ghost" id="endHomeBtn">'+t().home+'</button></div>';
 }
